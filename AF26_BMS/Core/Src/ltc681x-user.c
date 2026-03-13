@@ -1,9 +1,8 @@
 /*
  *  Created on: 2022年3月4日
- *      Author: BBBBB
+ *  Author: BBBBB
  */
 #include "ltc681x-user.h"
-// #include "main.h"
 #include "spi.h"
 #include "stdlib.h"
 
@@ -11,44 +10,71 @@
 int16_t pec15Table[256];
 int16_t CRC15_POLY = 0x4599;
 int16_t re, address; // re本来是remainder的，但是VS里面有个remainder函数所以改成re了
-// 其他变量
 
-/*spi相关*/
-/*片选*/
+/*
+* @brief: 初始化SPI片选 
+* @param: 无参数
+* @return: 无返回值
+* @note: 
+* @date: 2026-03-12
+*/
 void cs_low(void)
 {
-    HAL_GPIO_WritePin(SPI1_NSS_GPIO_Port, SPI1_NSS_Pin, GPIO_PIN_RESET);
+    LTC681X_NSS_Enable();   // 片选低电平
 }
-/*取消片选*/
+
+/*
+* @brief: 取消SPI片选
+* @param: 无参数
+* @return: 无返回值
+* @note: Cubemx配置中CPOL为High，即时钟空闲时为高电平
+* @date: 2026-03-12
+*/
 void cs_high(void)
 {
-    HAL_GPIO_WritePin(SPI1_NSS_GPIO_Port, SPI1_NSS_Pin, GPIO_PIN_SET);
+   LTC681X_NSS_Disable();   // 片选高电平
 }
-/* brief: 有读有写, 适合于681X芯片的读写, for循环好像优化不掉
- *  	  DMA可能传输会快点
- * param: u8 tx_Data[],	//发送数据
-          u8 tx_len,	//发送数据长度
-          u8 *rx_data,	//接收数据长度
-          u8 rx_len)	//接收数据长度*/
+
+/* 
+ * @brief: SPI读写函数, 适合于LTC681X芯片的读写操作
+ * @param: u8 tx_Data[] 	 //发送数据
+ *         u8 tx_len	     //发送数据长度
+ *         u8 *rx_data	     //接收数据数组
+ *         u8 rx_len	     //接收数据长度
+ * @return: 无返回值
+ * @note: 目前是轮询模式，改为DMA模式后可以提高效率(尝试)
+ * @date: 2026-03-12
+ */
 void spi_write_read(u8 *tx_data, u8 tx_len, u8 *rx_data, u8 rx_len)
 {
+    /*轮询模式*/
+     HAL_SPI_Transmit(&hspi1, tx_data, tx_len, 1000); // 发送数据
+     HAL_SPI_Receive(&hspi1, rx_data, rx_len, 1000); // 接收数据
+
+    /*DMA模式    未测试*/
     //	u16 time_out=0;
     //	for(u8 i=0; i<tx_len; i++){
     //		while((HAL_SPI_Transmit_DMA(&hspi1, &tx_data[i], 1)!=HAL_OK) && (time_out<2000)){	//while循环读取处理结果, 保证发送完成, 否则会有丢包
     //			time_out++;	 //超时判断
     //		}
     //	}
-    HAL_SPI_Transmit(&hspi1, tx_data, tx_len, 1000);
+    // 轮询发送数据
     //	for(u8 i=0; i<rx_len; i++){
     //		while((HAL_SPI_Receive_DMA(&hspi1, &rx_data[i], 1)!=HAL_OK) && (time_out<2000)){
     //			time_out++;	 //超时判断
     //		}
     //	}
-    HAL_SPI_Receive(&hspi1, rx_data, rx_len, 1000);
+    
 }
-/* brief: 从SPI端口中写入字节数组，并发数组
- * param: 	len: 数组长度
- * 			data：要发的数据数组*/
+
+/* 
+ * @brief: 从SPI端口中读取字节数组，并发送数组
+ * @param: 	len: 数组长度
+ * 			data：接收到的数据数组
+ * @return: 无返回值
+ * @note: 
+ * @date: 2026-03-12
+ */
 void spi_write_array(u8 len, u8 data[])
 {
     //	u16 time_out=0;
@@ -59,10 +85,14 @@ void spi_write_array(u8 len, u8 data[])
     //	}
     HAL_SPI_Transmit(&hspi1, data, len, 1000);
 }
-/*brief:最常用的唤醒函数: Wake isoSPI up from idle state
- * 		在调试时需要每条指令之前都要加这句话, 不确定是不是调试的问题还是芯片的问题
- * 		能优化wakeup还是要优化的, 因为太多wake不是太好
- * */
+
+/* 
+ * @brief: 最常用的唤醒函数: Wake isoSPI up from idle state
+ * @param: 	total_ic: 总的芯片数量
+ * @return: 无返回值
+ * @note: 在调试时需要每条指令之前都要加这句话, 不确定是不是调试的问题还是芯片的问题 能优化wakeup还是要优化的, 因为太多wake不是太好
+ * @date: 2026-03-12
+ */
 void wakeup_idle(u8 total_ic)
 {
     u8 temp = 0xff;
@@ -78,6 +108,13 @@ void wakeup_idle(u8 total_ic)
     }
 }
 
+/*
+ * @brief: 用于LTC681X芯片的唤醒函数: Wake isoSPI up from sleep state
+ * @param: 	total_ic: 总的芯片数量
+ * @return: 无返回值
+ * @note:
+ * @date: 2026-03-12
+*/
 void wakeup_sleep(u8 total_ic)
 {
     for (int i = 0; i < total_ic; i++)
@@ -111,6 +148,7 @@ void init_PEC15_Table()
         pec15Table[i] = re & 0xffff;
     }
 }
+
 /* brief: 	计算cmd的PEC校验码
  * param: 	data：一般为CMD[]，即包含命令的数组
  * 			len：数组长度*/
@@ -203,6 +241,7 @@ void cmd_68(u8 tx_cmd[2]) // 写2字节命令用
     spi_write_array(4, cmd); // 发送，调用HAL库的SPI发送 函数通过SPI发送给6820
     cs_high();
 }
+
 /* brief: 	写函数, 写入的第一个配置由菊花链中的最后一个IC接收
  * 			将数据数组写入菊花链 ,如果要看菊花链的命令指令传输协议就看P56
  * param: 	total_ic 采样芯片总数
@@ -245,6 +284,7 @@ void write_68(u8 total_ic, u8 tx_cmd[2], u8 data[]) // 写配置寄存器用
     cs_high();
     free(cmd); // 释放申请的数据控件
 }
+
 /* brief: 	读函数:读取菊花链上IC的数据然后读回来 6*total_ic 大小的数据储存在rx_data
  * 			这个数组里面会返回一个错误标志, 而且是-1
  * param: 	total_ic 采样芯片总数
@@ -305,6 +345,7 @@ void LTC681x_init_cfg(u8 total_ic, cell_asic *ic)
         ic[current_ic].config.tx_data[0] = 0xFE; // 配置GPIO1-5, refon均为1
     }
 }
+
 /* brief: 	辅助函数, 用于初始化CFGR各个值
  * param: 	nic 采样芯片总数
  * 			下面一大堆的变量都是寄存器组的东西, 详情请看数据手册 */
