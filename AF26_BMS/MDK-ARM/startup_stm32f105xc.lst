@@ -557,10 +557,11 @@ ARM Macro Assembler    Page 9
               00000000 
 Command Line: --debug --xref --diag_suppress=9931 --cpu=Cortex-M3 --apcs=interw
 ork --depend=hal_bms_modified\startup_stm32f105xc.d -ohal_bms_modified\startup_
-stm32f105xc.o -I.\RTE\_HAL_BMS_Modified -IC:\Keil_v5\ARM\PACK\ARM\CMSIS\6.1.0\C
-MSIS\Core\Include -IC:\Keil_v5\ARM\PACK\Keil\STM32F1xx_DFP\2.3.0\Device\Include
- --predefine="__UVISION_VERSION SETA 541" --predefine="STM32F10X_CL SETA 1" --p
-redefine="_RTE_ SETA 1" --list=startup_stm32f105xc.lst startup_stm32f105xc.s
+stm32f105xc.o -I../Drivers/CMSIS/Include -I.\RTE\_HAL_BMS_Modified -IC:\Keil_v5
+\ARM\PACK\ARM\CMSIS\6.1.0\CMSIS\Core\Include -IC:\Keil_v5\ARM\PACK\Keil\STM32F1
+xx_DFP\2.3.0\Device\Include --predefine="__UVISION_VERSION SETA 541" --predefin
+e="STM32F10X_CL SETA 1" --predefine="_RTE_ SETA 1" --list=startup_stm32f105xc.l
+st startup_stm32f105xc.s
 
 
 

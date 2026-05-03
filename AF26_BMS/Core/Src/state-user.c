@@ -6,7 +6,7 @@
  */
 
 #include "state-user.h"
-#include "os-user.h"
+#include "rtos-tasks.h"
 #include "ltc681x-user.h"
 #include "relay-user.h"
 #include "daisy-user.h"
@@ -20,8 +20,6 @@ extern BMS A03;
 extern MODULE Module[Total_ic];
 extern cell_asic IC[Total_ic];
 extern u8 n_Cell[Total_ic];
-// extern TASK_COMPONENTS BMS_Tasks[];
-extern TaskManager taskManager;
 extern vu8 charge_cur_count;
 
 u8 ChargeMachine_Count = 0;
@@ -172,19 +170,7 @@ void BMS_Standby()
             if (Precharge_detect())
             {                                        // 以及判断是否按照正确的方式打开
                 A03.State.BMS_State = BMS_PRECHARGE; // 如果都没有进error则进入预充状态
-                // BMS_Tasks[Pre_NO].Run=0;								//其实就是做个保险, 防止函数刚好变成1而导致错误直接进入预充函数
-                // BMS_Tasks[Pre_NO].Timer=A03.Threshold.Precharge_Time*1000;		//从0xFF修改成真正的预充计数值, 开始预充计时
-                // BMS_Tasks[Pre_NO].ItvTime=A03.Threshold.Precharge_Time*1000;	//开始预充计时
-                Task *taskPointer = taskManager.taskHead;
-                for (; taskPointer != NULL; taskPointer = taskPointer->nextTask)
-                {
-                    if (taskPointer->taskInfo.Task_Function == Precharge_Run_Handle.taskInfo.Task_Function)
-                    {
-                        taskPointer->taskInfo.status = TASK_IDLE;                          // 防止函数刚好变为TASK_READY而直接进入Precharge_Run函数
-                        taskPointer->taskInfo.timer = taskPointer->taskInfo.itvTime = 500; // 从0xFF修改成真正的预充计数值, 开始预充计时
-                        break;                                                             // 找到目标任务后就跳出循环，节省时间
-                    }
-                }
+                vTaskResume(hPrechargeTask);       // 唤醒FreeRTOS预充任务
             } // 下一步看Precharge_Run();
         }
     }

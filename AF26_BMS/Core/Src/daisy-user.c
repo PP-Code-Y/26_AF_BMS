@@ -10,7 +10,7 @@
 
 #include <stdlib.h>
 #include "daisy-user.h"
-#include "os-user.h"
+#include "rtos-tasks.h"
 #include "relay-user.h"
 #include "state-user.h"
 #include "main.h"

@@ -6,7 +6,7 @@
  */
 
 #include "can-user.h"
-#include "os-user.h"
+#include "rtos-tasks.h"
 #include "state-user.h"
 #include "relay-user.h"
 #include "flash-user.h"

@@ -18,6 +18,7 @@
 /* USER CODE END Header */
 /* Includes ------------------------------------------------------------------*/
 #include "main.h"
+#include "cmsis_os.h"
 #include "adc.h"
 #include "can.h"
 #include "spi.h"
@@ -33,7 +34,6 @@
 #include "relay-user.h"
 #include "state-user.h"
 #include "can-user.h"
-#include "os-user.h"
 #include "flash-user.h"
 // #include "rtc-user.h"
 
@@ -61,6 +61,7 @@
 
 /* Private function prototypes -----------------------------------------------*/
 void SystemClock_Config(void);
+void MX_FREERTOS_Init(void);
 /* USER CODE BEGIN PFP */
 
 /* USER CODE END PFP */
@@ -75,8 +76,6 @@ vu16 adc[num_adc] = {0}; // adc[0]为ADC_PRE, adc[1]为ADC_TS, adc[2]为PRE_STAT
 extern int16_t pec15Table[256]; /*以下的在LTC681X.c*/
 extern int16_t CRC15_POLY;
 extern int16_t re, address;
-// extern TASK_COMPONENTS BMS_Tasks[];
-extern TaskManager taskManager;
 extern MODULE Module[Total_ic];
 extern u8 n_Cell[Total_ic];
 extern vu8 Trigger_True;
@@ -86,9 +85,9 @@ extern vu8 Trigger_True;
 /* USER CODE END 0 */
 
 /**
- * @brief  The application entry point.
- * @retval int
- */
+  * @brief  The application entry point.
+  * @retval int
+  */
 int main(void)
 {
   /* USER CODE BEGIN 1 */
@@ -123,38 +122,31 @@ int main(void)
   /* USER CODE BEGIN 2 */
   HAL_ADCEx_Calibration_Start(&hadc1); // ADC采样校准
 
-  // 创建任务，越先创建的任务优先级越高，任务创建的顺序及其itvTime变量的值参考以前的设置（参见os-user.c中的BMS_Tasks的定义）
-  TaskCreate(&Precharge_Run_Handle, 0xFFFF, Precharge_Run, NULL);
-  TaskCreate(&charge_ing_Handle, 1000, charge_ing, NULL);
-  TaskCreate(&BMS_StateMachine_Handle, 50, BMS_StateMachine, NULL);
-  TaskCreate(&Hall_Timeout_Handle, 100, Hall_Timeout, NULL);
-  TaskCreate(&State_Upgrade_Handle, 50, State_Upgrade, NULL);
-  TaskCreate(&Slave_Measure_Handle, 200, Slave_Measure, NULL);
-  TaskCreate(&BMS_Can_Handle, 100, BMS_Can, NULL); // 发给主控的CAN报文
-  TaskCreate(&IMD_Detect_Handle, 500, IMD_Detect, NULL);
-  TaskCreate(&Slave_Balance_Handle, 1000, Slave_Balance, NULL);
-  Data_Init();    // BMS的初始化
+  Data_Init();    // BMS的初始化（菊花链/CAN/阈值）
   BMS_SelfTest(); // 自检
-  HAL_TIM_Base_Start_IT(&htim2); // 定时器2使能, 开始操作系统计时
-  HAL_TIM_Base_Start_IT(&htim3); // 定时器2使能, 开始操作系统计时
   /* USER CODE END 2 */
 
+  /* Init scheduler */
+  osKernelInitialize();  /* Call init function for freertos objects (in freertos.c) */
+  MX_FREERTOS_Init();
+
+  /* Start scheduler */
+  osKernelStart();
+  /* We should never get here as control is now taken by the scheduler */
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
   while (1)
   {
-    TaskScheduler(); // 启动操作系统
     /* USER CODE END WHILE */
-
     /* USER CODE BEGIN 3 */
   }
   /* USER CODE END 3 */
 }
 
 /**
- * @brief System Clock Configuration
- * @retval None
- */
+  * @brief System Clock Configuration
+  * @retval None
+  */
 void SystemClock_Config(void)
 {
   RCC_OscInitTypeDef RCC_OscInitStruct = {0};
@@ -162,8 +154,8 @@ void SystemClock_Config(void)
   RCC_PeriphCLKInitTypeDef PeriphClkInit = {0};
 
   /** Initializes the RCC Oscillators according to the specified parameters
-   * in the RCC_OscInitTypeDef structure.
-   */
+  * in the RCC_OscInitTypeDef structure.
+  */
   RCC_OscInitStruct.OscillatorType = RCC_OSCILLATORTYPE_HSE;
   RCC_OscInitStruct.HSEState = RCC_HSE_ON;
   RCC_OscInitStruct.HSEPredivValue = RCC_HSE_PREDIV_DIV1;
@@ -179,8 +171,9 @@ void SystemClock_Config(void)
   }
 
   /** Initializes the CPU, AHB and APB buses clocks
-   */
-  RCC_ClkInitStruct.ClockType = RCC_CLOCKTYPE_HCLK | RCC_CLOCKTYPE_SYSCLK | RCC_CLOCKTYPE_PCLK1 | RCC_CLOCKTYPE_PCLK2;
+  */
+  RCC_ClkInitStruct.ClockType = RCC_CLOCKTYPE_HCLK|RCC_CLOCKTYPE_SYSCLK
+                              |RCC_CLOCKTYPE_PCLK1|RCC_CLOCKTYPE_PCLK2;
   RCC_ClkInitStruct.SYSCLKSource = RCC_SYSCLKSOURCE_PLLCLK;
   RCC_ClkInitStruct.AHBCLKDivider = RCC_SYSCLK_DIV1;
   RCC_ClkInitStruct.APB1CLKDivider = RCC_HCLK_DIV2;
@@ -198,7 +191,7 @@ void SystemClock_Config(void)
   }
 
   /** Configure the Systick interrupt time
-   */
+  */
   __HAL_RCC_PLLI2S_ENABLE();
 }
 
@@ -207,22 +200,34 @@ void SystemClock_Config(void)
 void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin)
 {
 }
-// 定时器中断
-void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
-{
-  // 定时器2: 负责BMS主程序操作系统的任务提供基本定时
-  if (htim->Instance == htim2.Instance)
-  {
-    TaskStatusUpdate();
-  }
-}
 
 /* USER CODE END 4 */
 
 /**
- * @brief  This function is executed in case of error occurrence.
- * @retval None
- */
+  * @brief  Period elapsed callback in non blocking mode
+  * @note   This function is called when TIM6 interrupt took place, inside
+  * HAL_TIM_IRQHandler(). It makes a direct call to HAL_IncTick() to increment
+  * a global variable "uwTick" used as application time base.
+  * @param  htim : TIM handle
+  * @retval None
+  */
+void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
+{
+  /* USER CODE BEGIN Callback 0 */
+
+  /* USER CODE END Callback 0 */
+  if (htim->Instance == TIM6) {
+    HAL_IncTick();
+  }
+  /* USER CODE BEGIN Callback 1 */
+
+  /* USER CODE END Callback 1 */
+}
+
+/**
+  * @brief  This function is executed in case of error occurrence.
+  * @retval None
+  */
 void Error_Handler(void)
 {
   /* USER CODE BEGIN Error_Handler_Debug */
@@ -234,14 +239,14 @@ void Error_Handler(void)
   /* USER CODE END Error_Handler_Debug */
 }
 
-#ifdef USE_FULL_ASSERT
+#ifdef  USE_FULL_ASSERT
 /**
- * @brief  Reports the name of the source file and the source line number
- *         where the assert_param error has occurred.
- * @param  file: pointer to the source file name
- * @param  line: assert_param error line source number
- * @retval None
- */
+  * @brief  Reports the name of the source file and the source line number
+  *         where the assert_param error has occurred.
+  * @param  file: pointer to the source file name
+  * @param  line: assert_param error line source number
+  * @retval None
+  */
 void assert_failed(uint8_t *file, uint32_t line)
 {
   /* USER CODE BEGIN 6 */

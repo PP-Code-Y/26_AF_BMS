@@ -57,8 +57,6 @@ void Error_Handler(void);
 /* USER CODE END EFP */
 
 /* Private defines -----------------------------------------------------------*/
-#define MCU_RUN_Pin GPIO_PIN_0
-#define MCU_RUN_GPIO_Port GPIOC
 #define ADC_PRE_Pin GPIO_PIN_0
 #define ADC_PRE_GPIO_Port GPIOA
 #define ADC_TS_Pin GPIO_PIN_1
