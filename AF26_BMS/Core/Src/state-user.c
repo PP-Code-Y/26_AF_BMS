@@ -538,18 +538,6 @@ void BMS_Manual_mode(void)
             break;
         }
     }
-    if (AF.Tooling.Fans_Ctrl)
-    {
-        switch (AF.Tooling.Fans_Ctrl)
-        {
-        case Manual_FANS_ON:
-            Fans_ON();
-            break;
-        case Manual_FANS_OFF:
-            Fans_OFF();
-            break;
-        }
-    }
     if (AF.Tooling.Manual_Enable)
     {
         switch (AF.Tooling.Manual_Enable)
@@ -560,7 +548,6 @@ void BMS_Manual_mode(void)
         case Manual_DISABLE:
             AF.State.BMS_State = BMS_STANDBY;
             AIRS_OFF();
-            Fans_OFF();
             HAL_GPIO_WritePin(Error_Beep_GPIO_Port, Error_Beep_Pin, GPIO_PIN_RESET);
             break; // 退出工装模式后要关继电器, 确保安全
         }

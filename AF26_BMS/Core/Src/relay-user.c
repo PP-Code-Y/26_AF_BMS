@@ -40,15 +40,6 @@ void PrechargeAIR_OFF()
 {
 	HAL_GPIO_WritePin(PRE_SW_GPIO_Port, PRE_SW_Pin, GPIO_PIN_RESET);
 }
-// 开启风扇
-void Fans_ON()
-{
-	HAL_GPIO_WritePin(Fans_SW_GPIO_Port, Fans_SW_Pin, GPIO_PIN_SET);
-}
-void Fans_OFF()
-{
-	HAL_GPIO_WritePin(Fans_SW_GPIO_Port, Fans_SW_Pin, GPIO_PIN_RESET);
-}
 // 关闭所有继电器
 void AIRS_OFF()
 {

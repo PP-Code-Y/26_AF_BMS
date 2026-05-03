@@ -87,20 +87,6 @@ static void Current_detect(void)
     }
 }
 
-/* 风扇启停判断 */
-static void Fans_control(void)
-{
-    if (((AF.Cell.MaxTemp > AF.Threshold.Fans_Start_OT) ||
-         ((AF.Cell.MaxTemp - AF.Cell.MinTemp) > AF.Threshold.Fans_Start_ODT)) &&
-        (AF.State.BMS_State != BMS_Manual_MODE)) {
-        Fans_ON();
-    } else if (((AF.Cell.MaxTemp < AF.Threshold.Fans_End_OT) &&
-                ((AF.Cell.MaxTemp - AF.Cell.MinTemp) < AF.Threshold.Fans_End_ODT)) &&
-               (AF.State.BMS_State != BMS_Manual_MODE)) {
-        Fans_OFF();
-    }
-}
-
 /* ---- FreeRTOS 任务函数 ---- */
 
 /* 状态机任务 — 50ms 周期，最高优先级 */
@@ -396,7 +382,7 @@ void vCan1ProcessTask(void *pvParameters)
                 AF.Tooling.AIRN_Ctrl = msg.Data[1];
                 AF.Tooling.PrechargeAIR_Ctrl = msg.Data[2];
                 AF.Tooling.Error_Ctrl = msg.Data[3];
-                AF.Tooling.Fans_Ctrl = msg.Data[4];
+                /* Data[4] was Fans_Ctrl — removed, fans not used */
                 AF.Tooling.Manual_Enable = msg.Data[5];
                 AF.Tooling.Active_onHV = msg.Data[6];
                 AF.State.BMS_State = BMS_Manual_MODE;

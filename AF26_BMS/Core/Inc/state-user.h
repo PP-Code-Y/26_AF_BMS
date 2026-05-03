@@ -29,8 +29,6 @@ extern u8 ChargeMachine_Count; //充电机离线时间(ms):5s
 #define Manual_RELAY_OFF 2
 #define Manual_ERROR_ON  1
 #define Manual_ERROR_OFF 2
-#define Manual_FANS_ON   1
-#define Manual_FANS_OFF  2
 #define Manual_ENABLE  	 1
 #define Manual_DISABLE	 2
 #define Manual_Active_ON 1

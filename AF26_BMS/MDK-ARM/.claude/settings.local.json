@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "allow": [
+      "Read(//c/Users/Palladium/Desktop/Formax/寒假设计期/BMS/Code/AF26_BMS/26_AF_BMS/AF26_BMS/Core/**)",
+      "Bash(sed -i '/Fans_/d' Inc/data-user.h)",
+      "Bash(sed -i '/Fans_SW_Pin/d' Src/gpio.c)",
+      "Bash(sed -i '/Fans_Ctrl/d' Src/can-user.c)"
+    ]
+  }
+}

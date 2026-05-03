@@ -19,8 +19,6 @@ void AIRN_OFF(void);
 void PrechargeAIR_ON(void);
 void PrechargeAIR_OFF(void);
 //风扇控制
-void Fans_ON(void);
-void Fans_OFF(void);
 //关闭所有继电器
 void AIRS_OFF(void);
 //检测点火信号

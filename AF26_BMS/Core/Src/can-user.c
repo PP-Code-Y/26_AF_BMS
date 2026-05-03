@@ -140,7 +140,6 @@ void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan)
                 AF.Tooling.AIRN_Ctrl = aRxData[1];
                 AF.Tooling.PrechargeAIR_Ctrl = aRxData[2];
                 AF.Tooling.Error_Ctrl = aRxData[3];
-                AF.Tooling.Fans_Ctrl = aRxData[4];
                 AF.Tooling.Manual_Enable = aRxData[5];
                 AF.Tooling.Active_onHV = aRxData[6];
                 AF.State.BMS_State = BMS_Manual_MODE; // 进入工装模式

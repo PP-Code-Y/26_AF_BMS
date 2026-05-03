@@ -82,8 +82,6 @@ void Error_Handler(void);
 #define PRE_SW_GPIO_Port GPIOA
 #define AIRN_SW_Pin GPIO_PIN_9
 #define AIRN_SW_GPIO_Port GPIOA
-#define Fans_SW_Pin GPIO_PIN_10
-#define Fans_SW_GPIO_Port GPIOA
 #define FLASH_CS_Pin GPIO_PIN_2
 #define FLASH_CS_GPIO_Port GPIOD
 #define IMD_IN_Pin GPIO_PIN_7

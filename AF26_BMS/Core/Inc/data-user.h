@@ -75,7 +75,6 @@ typedef struct
 	vu8 AIRP_State;
 	vu8 AIRN_State;
 	vu8 PrechargeAIR_State;
-	vu8 Fans_State;
 }Relay_State;
 /*
 
@@ -206,10 +205,6 @@ typedef struct
 	vu8 Vol_Error_LV3;
 	vu8 Vol_Error_LV4;
 
-	vu8 Fans_Start_OT;
-	vu8 Fans_End_OT;
-	vu8 Fans_Start_ODT;
-	vu8 Fans_End_ODT;
 
 	vu8 Balance_Start_DV;
 	vu8 Balance_End_DV;
@@ -223,7 +218,6 @@ typedef struct
 	vu8 AIRN_Ctrl;
 	vu8 PrechargeAIR_Ctrl;
 	vu8 Error_Ctrl;
-	vu8 Fans_Ctrl;
 	vu8 Manual_Enable;
 	vu8 Active_onHV;
 }Tooling_Mode;

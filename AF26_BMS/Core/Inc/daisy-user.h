@@ -29,8 +29,6 @@
 //GPIO外部额定电压,也就是Vref2,单位:V
 #define GPIO_Vol 3
 //风扇开启/关闭
-#define FAN_ON   1
-#define FAN_OFF  0
 
 //下面是简单的ic，拿下面几个参数用就足够了
 typedef struct
