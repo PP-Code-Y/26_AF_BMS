@@ -16,7 +16,7 @@
 #include "main.h"
 
 /*全局变量*/
-extern BMS A03;
+extern BMS AF;
 extern vu8 Hall_Count; // 菊花链通信计数/100ms/LSB
 extern float Standard_Res[94];
 extern u16 Tem[94];
@@ -458,7 +458,7 @@ void set_Volwarning(u16 *MaxVol, u16 *MinVol, BMS *bms)
         if (*MaxVol > (*bms).Threshold.Cell_OV_LV1)
         {
             (*bms).Alarm.OV = 1;
-            if ((!(A03.Alarm.error_mute & OV_mute)) && (A03.State.BMS_State != BMS_CHARGE) && (A03.State.BMS_State != BMS_CHARGEDONE))
+            if ((!(AF.Alarm.error_mute & OV_mute)) && (AF.State.BMS_State != BMS_CHARGE) && (AF.State.BMS_State != BMS_CHARGEDONE))
             { // 充电状态下进过压要进chargedone, 检查是否设置了过压错误屏蔽, 如果是设置了屏蔽结果应是1XXXXXXX...., 不为0, 所以不触发error
                 Error();
             }
@@ -482,7 +482,7 @@ void set_Volwarning(u16 *MaxVol, u16 *MinVol, BMS *bms)
         if (*MinVol < (*bms).Threshold.Cell_UV_LV1)
         {
             (*bms).Alarm.UV = 1;
-            if ((A03.Alarm.error_mute & UV_mute) == 0)
+            if ((AF.Alarm.error_mute & UV_mute) == 0)
             { // 检查是否设置了欠压错误屏蔽, 如果是设置了屏蔽结果应是1XXXXXXX...., 不为0, 所以不触发error
                 Error();
             }
@@ -506,7 +506,7 @@ void set_Volwarning(u16 *MaxVol, u16 *MinVol, BMS *bms)
         if (delta_MaxtoMin > (*bms).Threshold.Cell_ODV_LV1)
         {
             (*bms).Alarm.ODV = 1;
-            if ((A03.Alarm.error_mute & ODV_mute) == 0)
+            if ((AF.Alarm.error_mute & ODV_mute) == 0)
             { // 检查是否设置了压差过大错误屏蔽, 如果是设置了屏蔽结果应是1XXXXXXX...., 不为0, 所以不触发error
                 Error();
             }
@@ -555,7 +555,7 @@ void set_Temwarning(u16 *MaxTem, u16 *MinTem, BMS *bms)
         if (*MaxTem > (*bms).Threshold.Cell_OT_LV1)
         {
             (*bms).Alarm.OT = 1;
-            if ((A03.Alarm.error_mute & OT_mute) == 0)
+            if ((AF.Alarm.error_mute & OT_mute) == 0)
             { // 检查是否设置了高温错误屏蔽, 如果是设置了屏蔽结果应是1XXXXXXX...., 不为0, 所以不触发error
                 Error();
             }
@@ -579,7 +579,7 @@ void set_Temwarning(u16 *MaxTem, u16 *MinTem, BMS *bms)
         if (*MinTem < (*bms).Threshold.Cell_UT_LV1)
         {
             (*bms).Alarm.UT = 1;
-            if ((A03.Alarm.error_mute & UT_mute) == 0)
+            if ((AF.Alarm.error_mute & UT_mute) == 0)
             { // 检查是否设置了低温错误屏蔽, 如果是设置了屏蔽结果应是1XXXXXXX...., 不为0, 所以不触发error
                 Error();
             }
@@ -603,7 +603,7 @@ void set_Temwarning(u16 *MaxTem, u16 *MinTem, BMS *bms)
         if (delta_MaxtoMin > (*bms).Threshold.Cell_ODT_LV1)
         {
             (*bms).Alarm.ODT = 1;
-            if ((A03.Alarm.error_mute & ODT_mute) == 0)
+            if ((AF.Alarm.error_mute & ODT_mute) == 0)
             { // 检查是否设置了温差过大错误屏蔽, 如果是设置了屏蔽结果应是1XXXXXXX...., 不为0, 所以不触发error
                 Error();
             }
@@ -643,7 +643,7 @@ void save_Openwire_Vol(BMS *bms, u8 total_ic, u8 *nCell, MODULE *module)
             (*bms).Alarm.Openwire_Vol[num] |= (module[nic].Cell_openwire[cell] << n); // 有1置为1
             n++;
             if ((n % (8 / sizeof(vu8))) == 0)
-            { // 当左移了8位后, 重置位移,源公式: (8*sizeof(A03.Alarm.Openwire_Temp)/(sizeof(A03.Alarm.Openwire_Temp)/sizeof(vu8)))
+            { // 当左移了8位后, 重置位移,源公式: (8*sizeof(AF.Alarm.Openwire_Temp)/(sizeof(AF.Alarm.Openwire_Temp)/sizeof(vu8)))
                 n = 0;
                 num++;
             }
@@ -695,7 +695,7 @@ void save_Openwire_Temp(BMS *bms, u8 total_ic, u8 *nCell, MODULE *module)
 
                     n++;
                     if (n % (8 / sizeof(vu8)) == 0)
-                    { // 当左移了8位后, 重置位移,源公式: (8*sizeof(A03.Alarm.Openwire_Temp)/(sizeof(A03.Alarm.Openwire_Temp)/sizeof(vu8)))
+                    { // 当左移了8位后, 重置位移,源公式: (8*sizeof(AF.Alarm.Openwire_Temp)/(sizeof(AF.Alarm.Openwire_Temp)/sizeof(vu8)))
                         n = 0;
                         num++; // 讲道理是不会大于4的因为totalic最多就是6,6*6==36,所以不用担心?
                     }
@@ -706,7 +706,7 @@ void save_Openwire_Temp(BMS *bms, u8 total_ic, u8 *nCell, MODULE *module)
                     (*bms).Alarm.Openwire_Temp[num] |= (0 << n);
                     n++;
                     if (n % (8 / sizeof(vu8)) == 0)
-                    { // 当左移了8位后, 重置位移,源公式: (8*sizeof(A03.Alarm.Openwire_Temp)/(sizeof(A03.Alarm.Openwire_Temp)/sizeof(vu8)))
+                    { // 当左移了8位后, 重置位移,源公式: (8*sizeof(AF.Alarm.Openwire_Temp)/(sizeof(AF.Alarm.Openwire_Temp)/sizeof(vu8)))
                         n = 0;
                         num++;
                     }
@@ -857,7 +857,7 @@ void save_DCCdata(BMS *bms, u8 total_ic, u8 *nCell, MODULE *module)
             (*bms).Cell.DCC[num] |= (module[nic].single_DCC[cell] << n); // 有1置为1
             n++;
             if ((n % (8 / sizeof(vu8))) == 0)
-            { // 当左移了8位后, 重置位移,源公式: (8*sizeof(A03.Alarm.Openwire_Temp)/(sizeof(A03.Alarm.Openwire_Temp)/sizeof(vu8)))
+            { // 当左移了8位后, 重置位移,源公式: (8*sizeof(AF.Alarm.Openwire_Temp)/(sizeof(AF.Alarm.Openwire_Temp)/sizeof(vu8)))
                 n = 0;
                 num++; // 讲道理是不会大于12的因为最多就是96,12*8==96,所以不用担心?
             }
@@ -876,8 +876,8 @@ void DaisyVol(void)
     CV_Measure(Total_ic, IC);                  /*读取电压*/
     CV_Transfer(Total_ic, n_Cell, IC, Module); /*转移电压到Module_test之中*/
     CV_Find_Max_Min(Total_ic, n_Cell, Module, &MaxCellVoltage, &MaxVoltageCellNO, &MinCellVoltage, &MinVoltageCellNO);
-    set_Volwarning(&MaxCellVoltage, &MinCellVoltage, &A03); /*设置过压低压告警位*/
-    save_Voldata(&A03, Module, Total_ic, n_Cell, &MaxCellVoltage, &MaxVoltageCellNO, &MinCellVoltage, &MinVoltageCellNO);
+    set_Volwarning(&MaxCellVoltage, &MinCellVoltage, &AF); /*设置过压低压告警位*/
+    save_Voldata(&AF, Module, Total_ic, n_Cell, &MaxCellVoltage, &MaxVoltageCellNO, &MinCellVoltage, &MinVoltageCellNO);
 }
 
 /*均衡开启*/
@@ -893,7 +893,7 @@ void Balance(void)
     }
 
     DCC_Transfer(Total_ic, IC, n_Cell, Module);   /*DCC位的转移*/
-    save_DCCdata(&A03, Total_ic, n_Cell, Module); /*存到E03大结构体里面*/
+    save_DCCdata(&AF, Total_ic, n_Cell, Module); /*存到E03大结构体里面*/
 }
 
 /*
@@ -903,11 +903,11 @@ void DaisyTem(void)
 {
     /*开始测量*/
     Tem_Measure(Total_ic, IC);
-    TemRes_Cal(&A03, Total_ic, nGPIO, IC, Module);
+    TemRes_Cal(&AF, Total_ic, nGPIO, IC, Module);
     Tem_search(Total_ic, nGPIO, Module);
     TemFind_Max_Min(Module, Total_ic, nGPIO, &MaxCellTem, &MaxTempCellNO, &MinCellTem, &MinTempCellNO);
-    set_Temwarning(&MaxCellTem, &MinCellTem, &A03);
-    save_Tempdata(&A03, Module, Total_ic, &MaxCellTem, &MaxTempCellNO, &MinCellTem, &MinTempCellNO);
+    set_Temwarning(&MaxCellTem, &MinCellTem, &AF);
+    save_Tempdata(&AF, Module, Total_ic, &MaxCellTem, &MaxTempCellNO, &MinCellTem, &MinTempCellNO);
 }
 
 /*
@@ -1045,7 +1045,7 @@ void Openwire_check(BMS *bms, uint8_t total_ic, u8 *nCell, MODULE *module)
     {
         if (nError_OPVol > 3)  //1103
         { // 累计判断有2次开路才会进入Error状态并储存开路数组
-            A03.Alarm.Vol_Openwires = 1;
+            AF.Alarm.Vol_Openwires = 1;
             if (((*bms).Alarm.error_mute & Vol_Openwires_mute) == 0)
             { // 屏蔽位判断
                 Error();

@@ -11,7 +11,7 @@
 #include "adc-user.h"
 #include "main.h"
 
-extern BMS A03;
+extern BMS AF;
 /*adc[0]为ADC_PRE, adc[1]为ADC_TS,
  *adc[2]为PRE_STATE, adc[3]为AIRP_STATE, adc[4]为AIRN_STATE
  */
@@ -70,7 +70,7 @@ float PRE_Voltage()
 	float temp;
 	AD_PRE = adc_average(adc_pre, 20);
 	temp = AD_PRE / 4096.0 * 3.3 / 0.5 * 1000; // 单位0.1V/bit, 也就是说4171为417.1V //计算得到总电压, AD_TS/4096.0*3.3得到ADC采样电压, /0.5为22和33电阻分压, *1000转换单位为0.1V/bit
-	A03.State.PrechargeVoltage = temp;		   // 进行状态更新
+	AF.State.PrechargeVoltage = temp;		   // 进行状态更新
 	return temp;
 }
 /*
@@ -83,7 +83,7 @@ float TS_Voltage(void)
 	float temp;
 	AD_TS = adc_average(adc_ts, 20);
 	temp = AD_TS / 4096.0 * 3.3 / 0.5 * 1000; // 计算得到总电压, 源公式AD_TS/4095.0*3.3/0.6*1000// 计算得到总电压, AD_TS/4096.0*3.3得到ADC采样电压, /0.6为22和33电阻分压, *1000转换单位为0.1V/bit
-	A03.State.TotalVoltage = temp;			  // 进行状态更新
+	AF.State.TotalVoltage = temp;			  // 进行状态更新
 	return temp;
 }
 
@@ -130,13 +130,13 @@ u8 verify_relay_OFF()
 {
 	if (AIRN_State() == REALY_OFF)
 	{ // 里面跑了一次AIRN_State()来判断AIR-的状态, 如果确实是OFF则进入if函数,
-		A03.Relay.AIRN_State = REALY_OFF;
+		AF.Relay.AIRN_State = REALY_OFF;
 		if (AIRP_State() == REALY_OFF)
 		{
-			A03.Relay.AIRP_State = REALY_OFF;
+			AF.Relay.AIRP_State = REALY_OFF;
 			if (PREAIR_State() == REALY_OFF)
 			{
-				A03.Relay.PrechargeAIR_State = REALY_OFF;
+				AF.Relay.PrechargeAIR_State = REALY_OFF;
 				return TRUE;
 			}
 		}
@@ -155,11 +155,11 @@ u8 verify_relay_OFF()
 // u8 AIRP_State(){
 // 	u16 ad=adc_average(airp_state, 20);
 // 	if(ad<1862){	//1862代表输入3V, 源公式为3.3*ad/4096*2=3, 3.3*ad/4096为ADC采集电压, *2为电阻分压
-// 		A03.Relay.AIRP_State=REALY_ON;				//继电器开启
+// 		AF.Relay.AIRP_State=REALY_ON;				//继电器开启
 // 		return REALY_ON;
 // 	}
 // 	else{
-// 		A03.Relay.AIRP_State=REALY_OFF;				//输入5V, 继电器关闭
+// 		AF.Relay.AIRP_State=REALY_OFF;				//输入5V, 继电器关闭
 // 		return REALY_OFF;
 // 	}
 // }
@@ -167,11 +167,11 @@ u8 verify_relay_OFF()
 // u8 PREAIR_State(){
 // 	u16 ad=adc_average(pre_state, 10);
 // 	if(ad<1862){	//1862代表输入3V, 源公式为3.3*ad/4096*2=3, 3.3*ad/4096为ADC采集电压, *2为电阻分压
-// 		A03.Relay.PrechargeAIR_State=REALY_ON;
+// 		AF.Relay.PrechargeAIR_State=REALY_ON;
 // 		return REALY_ON;
 // 	}
 // 	else{
-// 		A03.Relay.PrechargeAIR_State=REALY_OFF;
+// 		AF.Relay.PrechargeAIR_State=REALY_OFF;
 // 		return REALY_OFF;
 // 	}
 // }
@@ -179,11 +179,11 @@ u8 verify_relay_OFF()
 // u8 AIRN_State(){
 // 	u16 ad=adc_average(airn_state, 10);
 // 	if(ad<1862){	//1862代表输入3V, 源公式为3.3*ad/4096*2=3, 3.3*ad/4096为ADC采集电压, *2为电阻分压
-// 		A03.Relay.AIRN_State=REALY_ON;
+// 		AF.Relay.AIRN_State=REALY_ON;
 // 		return REALY_ON;
 // 	}
 // 	else{
-// 		A03.Relay.AIRN_State=REALY_OFF;				//输入5V, 继电器关闭
+// 		AF.Relay.AIRN_State=REALY_OFF;				//输入5V, 继电器关闭
 // 		return REALY_OFF;
 // 	}
 

@@ -70,7 +70,7 @@ void MX_FREERTOS_Init(void);
 /* USER CODE BEGIN 0 */
 const u8 Beep_mute = 0; // 定义蜂鸣器禁止鸣叫位, 1:禁止 0:允许 . 可以修改
 
-BMS A03 = {0};           // 最重要的全局变量E03定义
+BMS AF = {0};           // 最重要的全局变量E03定义
 vu16 adc[num_adc] = {0}; // adc[0]为ADC_PRE, adc[1]为ADC_TS, adc[2]为PRE_STATE, adc[3]为AIR+_STATE, adc[4]为AIR-_STATE
 
 extern int16_t pec15Table[256]; /*以下的在LTC681X.c*/
@@ -138,6 +138,7 @@ int main(void)
   while (1)
   {
     /* USER CODE END WHILE */
+
     /* USER CODE BEGIN 3 */
   }
   /* USER CODE END 3 */
@@ -205,7 +206,7 @@ void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin)
 
 /**
   * @brief  Period elapsed callback in non blocking mode
-  * @note   This function is called when TIM6 interrupt took place, inside
+  * @note   This function is called  when TIM6 interrupt took place, inside
   * HAL_TIM_IRQHandler(). It makes a direct call to HAL_IncTick() to increment
   * a global variable "uwTick" used as application time base.
   * @param  htim : TIM handle

@@ -15,7 +15,7 @@
 // #include "rtc-user.h"
 #include "main.h"
 
-extern BMS A03;
+extern BMS AF;
 extern cell_asic IC[Total_ic];
 extern MODULE Module[Total_ic];
 extern u8 n_Cell[Total_ic];
@@ -70,63 +70,63 @@ void Data_Init()
 	// CAN2使能
 	/*以下为阈值的配置*/
 	// State部分初始化
-	A03.State.BMS_State = BMS_INIT;
-	A03.State.SOC = 888; // 随便设置的初值
-	A03.State.Charge_flag = 0;
+	AF.State.BMS_State = BMS_INIT;
+	AF.State.SOC = 888; // 随便设置的初值
+	AF.State.Charge_flag = 0;
 	// cell部分清零
-	for (u8 i = 0; i < (sizeof(A03.Cell.Vol) / sizeof(vu16)); i++)
-		A03.Cell.Vol[i] = 0;
-	for (u8 i = 0; i < (sizeof(A03.Cell.Temp) / sizeof(vu16)); i++)
-		A03.Cell.Temp[i] = 0;
-	for (u8 i = 0; i < (sizeof(A03.Cell.DCC) / sizeof(vu8)); i++)
-		A03.Cell.DCC[i] = 0;
-	A03.Cell.MaxVol = 0;
-	A03.Cell.MinVol = 0;
-	A03.Cell.MaxTemp = 0;
-	A03.Cell.MinTemp = 0;
-	A03.Cell.MaxVol_No = 0;
-	A03.Cell.MinVol_No = 0;
-	A03.Cell.MaxTemp_No = 0;
-	A03.Cell.MinTemp_No = 0;
+	for (u8 i = 0; i < (sizeof(AF.Cell.Vol) / sizeof(vu16)); i++)
+		AF.Cell.Vol[i] = 0;
+	for (u8 i = 0; i < (sizeof(AF.Cell.Temp) / sizeof(vu16)); i++)
+		AF.Cell.Temp[i] = 0;
+	for (u8 i = 0; i < (sizeof(AF.Cell.DCC) / sizeof(vu8)); i++)
+		AF.Cell.DCC[i] = 0;
+	AF.Cell.MaxVol = 0;
+	AF.Cell.MinVol = 0;
+	AF.Cell.MaxTemp = 0;
+	AF.Cell.MinTemp = 0;
+	AF.Cell.MaxVol_No = 0;
+	AF.Cell.MinVol_No = 0;
+	AF.Cell.MaxTemp_No = 0;
+	AF.Cell.MinTemp_No = 0;
 	// Relay部分清零
-	A03.Relay.AIRP_State = REALY_OFF;
-	A03.Relay.AIRN_State = REALY_OFF;
-	A03.Relay.PrechargeAIR_State = REALY_OFF;
+	AF.Relay.AIRP_State = REALY_OFF;
+	AF.Relay.AIRN_State = REALY_OFF;
+	AF.Relay.PrechargeAIR_State = REALY_OFF;
 	// Alarm部分清零
-	A03.Alarm.OV = 0;
-	A03.Alarm.UV = 0;
-	A03.Alarm.OT = 0;
-	A03.Alarm.UT = 0;
-	A03.Alarm.ODV = 0;
-	A03.Alarm.ODT = 0;
-	A03.Alarm.Vol_Openwires = 0;
-	A03.Alarm.Temp_Openwires = 0;
-	A03.Alarm.StaticDischarge_OC = 0;
-	A03.Alarm.StaticCharge_OC = 0;
-	A03.Alarm.Chargemachine_Error = 0;
-	A03.Alarm.IMD_Error = 0;
-	A03.Alarm.Hall_Openwires = 0;
-	A03.Alarm.Hall_Error = 0;
-	A03.Alarm.Daisy_Openwires = 0; // 没有引用
-	A03.Alarm.Precharge_Fail = 0;
-	A03.Alarm.Relay_Error = 0;
-	A03.Alarm.Vol_Error = 0;
-	for (u8 i = 0; i < (sizeof(A03.Alarm.Openwire_Vol) / sizeof(vu8)); i++)
-		A03.Alarm.Openwire_Vol[i] = 0;
-	for (u8 i = 0; i < (sizeof(A03.Alarm.Openwire_Temp) / sizeof(vu8)); i++)
-		A03.Alarm.Openwire_Temp[i] = 0;
+	AF.Alarm.OV = 0;
+	AF.Alarm.UV = 0;
+	AF.Alarm.OT = 0;
+	AF.Alarm.UT = 0;
+	AF.Alarm.ODV = 0;
+	AF.Alarm.ODT = 0;
+	AF.Alarm.Vol_Openwires = 0;
+	AF.Alarm.Temp_Openwires = 0;
+	AF.Alarm.StaticDischarge_OC = 0;
+	AF.Alarm.StaticCharge_OC = 0;
+	AF.Alarm.Chargemachine_Error = 0;
+	AF.Alarm.IMD_Error = 0;
+	AF.Alarm.Hall_Openwires = 0;
+	AF.Alarm.Hall_Error = 0;
+	AF.Alarm.Daisy_Openwires = 0; // 没有引用
+	AF.Alarm.Precharge_Fail = 0;
+	AF.Alarm.Relay_Error = 0;
+	AF.Alarm.Vol_Error = 0;
+	for (u8 i = 0; i < (sizeof(AF.Alarm.Openwire_Vol) / sizeof(vu8)); i++)
+		AF.Alarm.Openwire_Vol[i] = 0;
+	for (u8 i = 0; i < (sizeof(AF.Alarm.Openwire_Temp) / sizeof(vu8)); i++)
+		AF.Alarm.Openwire_Temp[i] = 0;
 	// 阈值部分读取
-	A03.State.Init_flag = 0; // 防止数据乱跑, 先给个0, 最终结果要看下面函数FLASH读回来的
+	AF.State.Init_flag = 0; // 防止数据乱跑, 先给个0, 最终结果要看下面函数FLASH读回来的
 	HAL_Delay(350);
 	Threshold_Update(); // 该函数还会在CAN中出现, 都是为了修改阈值的函数
 	// 充电参数初始化，即默认值
-	A03.charge.ChargeVol_tx = 6000;
-	A03.charge.ChargeCur_tx = 30; // 有时候充电电流会过大导致跳闸，因此设置电流为3A，充电电流可在上位机调
+	AF.charge.ChargeVol_tx = 6000;
+	AF.charge.ChargeCur_tx = 30; // 有时候充电电流会过大导致跳闸，因此设置电流为3A，充电电流可在上位机调
 	// 读取上一次关机的屏蔽位
-	/*A03.Alarm.error_mute=0;
+	/*AF.Alarm.error_mute=0;
 	for(int i = 0; i < 32; i++){
 		if(i != 11)
-		A03.Alarm.error_mute |= (1 << i);
+		AF.Alarm.error_mute |= (1 << i);
 	}
 	Flash_Write_Errormute();*/
 	Flash_Read_Errormute();

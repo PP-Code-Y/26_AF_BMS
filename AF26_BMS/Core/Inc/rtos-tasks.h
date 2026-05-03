@@ -1,10 +1,7 @@
 #ifndef RTOS_TASKS_H
 #define RTOS_TASKS_H
 
-#include "FreeRTOS.h"
-#include "task.h"
-#include "queue.h"
-#include "semphr.h"
+#include "cmsis_os.h"
 
 /* CAN1 消息类型（内部BDU，标准帧） */
 typedef struct {
@@ -19,14 +16,14 @@ typedef struct {
 } Can2Msg_t;
 
 /* ---- 同步对象 ---- */
-extern SemaphoreHandle_t xA03Mutex;   /* 递归互斥量 - 保护 BMS A03 全局结构体 */
-extern SemaphoreHandle_t xSPI1Mutex;  /* 互斥量 - 保护 SPI1 (LTC6813 菊花链) */
-extern SemaphoreHandle_t xSPI3Mutex;  /* 互斥量 - 保护 SPI3 (外部 Flash) */
-extern QueueHandle_t     xCan1RxQueue; /* CAN1 接收队列 (长度32) */
-extern QueueHandle_t     xCan2RxQueue; /* CAN2 接收队列 (长度16) */
+extern osMutexId_t AFMutexHandle;       /* 递归互斥量 - 保护 BMS AF 全局结构体 */
+extern osMutexId_t SPI1MutexHandle;     /* 互斥量 - 保护 SPI1 (LTC6813 菊花链) */
+extern osMutexId_t SPI3MutexHandle;     /* 互斥量 - 保护 SPI3 (外部 Flash) */
+extern osMessageQueueId_t Can1RxQueueHandle; /* CAN1 接收队列 (长度32) */
+extern osMessageQueueId_t Can2RxQueueHandle; /* CAN2 接收队列 (长度16) */
 
 /* ---- 任务句柄（需要动态操作的）---- */
-extern TaskHandle_t hPrechargeTask;
+extern osThreadId_t PrechargeHandle;
 
 /* ---- 任务函数声明 ---- */
 void vStateMachineTask(void *pvParameters);

@@ -10,7 +10,7 @@
 #include "state-user.h"
 
 extern u8 Beep_mute;
-extern BMS A03;
+extern BMS AF;
 
 // AIR+开启
 void AIRP_ON()
@@ -75,7 +75,7 @@ u8 IMD_State()
 // BMS错误警告, 蜂鸣器鸣叫, 进入故障状态, 关闭所有继电器
 void Error()
 {
-	if (A03.State.BMS_State != BMS_Manual_MODE)
+	if (AF.State.BMS_State != BMS_Manual_MODE)
 	{ // 注意不要工装模式下检测到东西报错, 然后引发马上退出工装模式的BUG
 		if (!(Beep_mute))
 		{
@@ -83,16 +83,16 @@ void Error()
 			// 弄一弄根据不同报警状态发出不同长度叫声的蜂鸣器
 		}
 		HAL_GPIO_WritePin(BMS_ERROR_GPIO_Port, BMS_ERROR_Pin, GPIO_PIN_RESET); // BMS故障状态输出
-		A03.State.BMS_State = BMS_ERROR;									   // BMS进入故障状态
+		AF.State.BMS_State = BMS_ERROR;									   // BMS进入故障状态
 		AIRS_OFF();															   // 关闭所有继电器
 	}
 }
 
 void ALL_Error_mute_Beep()
 {
-	if (A03.State.BMS_State == BMS_ERROR)
+	if (AF.State.BMS_State == BMS_ERROR)
 	{
-		if ((A03.Alarm.error_mute == ALL_Error_mute) | (A03.Alarm.error_mute == ALL_Error_mute_Abnormal))
+		if ((AF.Alarm.error_mute == ALL_Error_mute) | (AF.Alarm.error_mute == ALL_Error_mute_Abnormal))
 		{
 			if (!(Beep_mute))
 			{

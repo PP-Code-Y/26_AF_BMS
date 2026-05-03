@@ -22,7 +22,7 @@
 // 4.SOC初始值函数，依据标志位，赋予初始值
 // 5.SOC计算函数
 
-extern BMS A03;
+extern BMS AF;
 extern float SOC_OCV[11][2];
 
 u8 offFlag = 0;			// 下电标志位，目的是防止重复设定闹钟，这个可能有更好的方法，想到了再说。
@@ -84,9 +84,9 @@ void SOC_Init(u16 minvol)
 	if (AlarmFlag == 1) // 如果下电超过十分钟，使用开路电压法,拟合的效果并不好，也采用插值
 	{
 		if (minvol > 4334)
-			A03.State.SOC = 1000;
+			AF.State.SOC = 1000;
 		else if (minvol <= 3050)
-			A03.State.SOC = 0; // 超出数组两端极值
+			AF.State.SOC = 0; // 超出数组两端极值
 		else				   // 中间部分插值线性计算
 		{
 			for (u8 n = 0; n < 10; n++) // 循环判断，找到当前开路电压存在的区间
@@ -94,7 +94,7 @@ void SOC_Init(u16 minvol)
 				if (minvol <= SOC_OCV[n][1] && minvol > SOC_OCV[n + 1][1])
 				{
 					k = 1000 * (SOC_OCV[n][0] - SOC_OCV[n + 1][0]) / (SOC_OCV[n][1] - SOC_OCV[n + 1][1]); // 乘了个1000，避免浮点数运算
-					A03.State.SOC = (1000 * SOC_OCV[n + 1][0] + k * SOC_OCV[n + 1][1]) / 1000;
+					AF.State.SOC = (1000 * SOC_OCV[n + 1][0] + k * SOC_OCV[n + 1][1]) / 1000;
 					return; // 找到了SOC并赋值之后调出函数
 				}
 			}
@@ -109,7 +109,7 @@ void SOC_Init(u16 minvol)
 // 检测函数，这部分应该可以融合进对应的BMS状态的几个函数中
 void Save_OFFtime()
 {
-	switch (A03.State.BMS_State)
+	switch (AF.State.BMS_State)
 	{
 	case BMS_SDC_OFF:
 		Get_OFF_Time();
@@ -133,20 +133,20 @@ void Save_OFFtime()
 // 电流值，目前认为正值为放电，所以中间是个加号，错了再改
 void SOC_CAL()
 {
-	//	A03.State.SOC = A03.State.SOC - A03.State.TotalCurrent * SOC_Cycle / (22*60*60*1000);	//这是源公式, 仅作方便展示用, 电流是mA，SOC是千分值，22容量单位为Ah，
+	//	AF.State.SOC = AF.State.SOC - AF.State.TotalCurrent * SOC_Cycle / (22*60*60*1000);	//这是源公式, 仅作方便展示用, 电流是mA，SOC是千分值，22容量单位为Ah，
 	// 代码讲解: 因为用整数运算快,但是怕丢失精度(比如900/1000实际上等于0), 所以根据电流*时间积分值是否达到SOC变化千分之一所需要的值(也就是上面的22*60*60*1000)来判断SOC是否需要自增1
-	// 采用10ms为Δt, 根据电流累加算积分: 其实可以根据这条公式理解E03.State.SOC = A03.State.SOC - A03.State.TotalCurrent * SOC_Cycle / (22*60*60*1000)
+	// 采用10ms为Δt, 根据电流累加算积分: 其实可以根据这条公式理解E03.State.SOC = AF.State.SOC - AF.State.TotalCurrent * SOC_Cycle / (22*60*60*1000)
 	// 当SOC变化1时, 需要E03.State.TotalCurrent * SOC_Cycle==(16.8*60*60*1000), 也就是79200000
-	Accumulate += (A03.State.TotalCurrent * SOC_Cycle);
+	Accumulate += (AF.State.TotalCurrent * SOC_Cycle);
 	if (Accumulate > 60480000)
 	{
 		Accumulate = Accumulate - 60480000; // SOC已经要变化了, 积分值保留一下, 如果直接清零的话会随着时间推移丢失太多, 不如保留好剩下部分
-		A03.State.SOC -= 1;					// 放电了千分之一, SOC自减1
+		AF.State.SOC -= 1;					// 放电了千分之一, SOC自减1
 	}
 	else if (Accumulate < (-60480000))
 	{
 		Accumulate = Accumulate + 60480000;
-		A03.State.SOC += 1; // 充电了千分之一, SOC自增1
+		AF.State.SOC += 1; // 充电了千分之一, SOC自增1
 	}
 }
 

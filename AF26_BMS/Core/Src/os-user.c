@@ -24,7 +24,7 @@
 // // /*改任务记得修改*/
 // // #define TASK_NUM sizeof(BMS_Tasks)/sizeof(TASK_COMPONENTS)	//计算任务数, 以前是单纯设置数字, 然后如果注释下面任务就要改数字, 现在用sizeof就方便很多, 自动计算结构体数组里面的元素个数
 
-// extern BMS A03;
+// extern BMS AF;
 // extern MODULE Module[Total_ic];
 // extern u8 n_Cell[Total_ic];
 // vu8 Hall_Count = 0; // 100ms内没有收到霍尔电流数据就自增1, 然后进入task3里面判断几级霍尔离线
@@ -203,19 +203,19 @@
 // void Precharge_Run(void *parameterNull)
 // {
 //     // 虽然很长时间才跑进来一次, 但是要判断到底是不是预充状态
-//     if (A03.State.BMS_State == BMS_PRECHARGE)
+//     if (AF.State.BMS_State == BMS_PRECHARGE)
 //     {
-//         A03.State.TotalVoltage = TS_Voltage();
-//         A03.State.PrechargeVoltage = PRE_Voltage();
+//         AF.State.TotalVoltage = TS_Voltage();
+//         AF.State.PrechargeVoltage = PRE_Voltage();
 //         Precharge_Count++;                              // 预充计时自增
-//         if (A03.Alarm.error_mute & Precharge_Fail_mute) // 按下预充失败屏蔽后强上，防止在按下预充失败屏蔽强上后点火直接接通主正主负，进行适当延时
+//         if (AF.Alarm.error_mute & Precharge_Fail_mute) // 按下预充失败屏蔽后强上，防止在按下预充失败屏蔽强上后点火直接接通主正主负，进行适当延时
 //         {
-//             // if(Precharge_Count >= ( A03.Threshold.Precharge_Time * 2)){
+//             // if(Precharge_Count >= ( AF.Threshold.Precharge_Time * 2)){
 //             if (Precharge_Count >= (6 * 2))
-//             { // A03.Threshold.Precharge_Time=6
-//                 if ((100.0 * A03.State.PrechargeVoltage / A03.State.TotalVoltage) > 90 && A03.State.PrechargeVoltage > 5000)
+//             { // AF.Threshold.Precharge_Time=6
+//                 if ((100.0 * AF.State.PrechargeVoltage / AF.State.TotalVoltage) > 90 && AF.State.PrechargeVoltage > 5000)
 //                 { // 防止预充失败屏蔽下压差过大，闭合瞬间产生大电流，使继电器粘连
-//                     if (A03.State.Charge_flag)
+//                     if (AF.State.Charge_flag)
 //                     { // 此时是充电状态, charge_flag==1
 //                         for (u8 i = 0; i < 100; i++)
 //                         {
@@ -238,9 +238,9 @@
 //                         {
 //                             AIRN_ON();
 //                         }
-//                         if (Charge_detect() && (A03.Alarm.Chargemachine_Error == 0))
+//                         if (Charge_detect() && (AF.Alarm.Chargemachine_Error == 0))
 //                         {                                     // 主要是进行继电器状态的检测, 如有问题会报错返回0, 跳过if, 无问题向下执行
-//                             A03.State.BMS_State = BMS_CHARGE; // 下一步进入charge状态, 在charge_ing()里面一直发CAN充电函数, 并在statemachine一直检查状态
+//                             AF.State.BMS_State = BMS_CHARGE; // 下一步进入charge状态, 在charge_ing()里面一直发CAN充电函数, 并在statemachine一直检查状态
 //                         }
 //                     }
 //                     else
@@ -270,25 +270,25 @@
 //                         if (Run_detect())
 //                         { // 主要是进行继电器状态的检测, 如有问题会报错, 无问题向下执行
 
-//                             A03.State.BMS_State = BMS_RUN; // 下一步进入run状态, 在statemachine一直检查状态
+//                             AF.State.BMS_State = BMS_RUN; // 下一步进入run状态, 在statemachine一直检查状态
 //                         }
 //                     }
 //                     Precharge_Count = 0;
 //                 }
 //                 else
 //                 {
-//                     A03.Alarm.Precharge_Fail = 1;
-//                     A03.State.BMS_State = BMS_ERROR; // 虽然此时屏蔽了预充失败，但是处于危险情况，BMS也进入故障状态
+//                     AF.Alarm.Precharge_Fail = 1;
+//                     AF.State.BMS_State = BMS_ERROR; // 虽然此时屏蔽了预充失败，但是处于危险情况，BMS也进入故障状态
 //                     Precharge_Count = 0;
 //                 }
 //             }
-//             // } else if ((100.0 * A03.State.PrechargeVoltage / A03.State.TotalVoltage) > A03.Threshold.Precharge_End_Vol_Percent) { // 大于95%, 算预充成功 (A03.Threshold.Precharge_End_Vol_Percent=95)
+//             // } else if ((100.0 * AF.State.PrechargeVoltage / AF.State.TotalVoltage) > AF.Threshold.Precharge_End_Vol_Percent) { // 大于95%, 算预充成功 (AF.Threshold.Precharge_End_Vol_Percent=95)
 //         }
-//         else if ((100.0 * A03.State.PrechargeVoltage / A03.State.TotalVoltage) > 95 && A03.State.PrechargeVoltage > 5000)
-//         { // 大于95%, 算预充成功 (A03.Threshold.Precharge_End_Vol_Percent=95)
+//         else if ((100.0 * AF.State.PrechargeVoltage / AF.State.TotalVoltage) > 95 && AF.State.PrechargeVoltage > 5000)
+//         { // 大于95%, 算预充成功 (AF.Threshold.Precharge_End_Vol_Percent=95)
 //             if (Precharge_Count >= 8)
 //             {
-//                 if (A03.State.Charge_flag)
+//                 if (AF.State.Charge_flag)
 //                 { // 此时是充电状态, charge_flag==1
 //                     for (u8 i = 0; i < 100; i++)
 //                     {
@@ -318,9 +318,9 @@
 //                     {
 //                         AIRN_ON();
 //                     }
-//                     if (Charge_detect() && (A03.Alarm.Chargemachine_Error == 0))
+//                     if (Charge_detect() && (AF.Alarm.Chargemachine_Error == 0))
 //                     {                                     // 主要是进行继电器状态的检测, 如有问题会报错返回0, 跳过if, 无问题向下执行
-//                         A03.State.BMS_State = BMS_CHARGE; // 下一步进入charge状态, 在charge_ing()里面一直发CAN充电函数, 并在statemachine一直检查状态
+//                         AF.State.BMS_State = BMS_CHARGE; // 下一步进入charge状态, 在charge_ing()里面一直发CAN充电函数, 并在statemachine一直检查状态
 //                     }
 //                 }
 //                 else
@@ -355,7 +355,7 @@
 //                     }
 //                     if (Run_detect())
 //                     {                                  // 主要是进行继电器状态的检测, 如有问题会报错, 无问题向下执行
-//                         A03.State.BMS_State = BMS_RUN; // 下一步进入run状态, 在statemachine一直检查状态
+//                         AF.State.BMS_State = BMS_RUN; // 下一步进入run状态, 在statemachine一直检查状态
 //                     }
 //                 }
 //                 Precharge_Count = 0;
@@ -363,20 +363,20 @@
 //         }
 //         else
 //         {
-//             // if((Precharge_Count >= (A03.Threshold.Precharge_Time * 2)) && (A03.State.Charge_flag == 0)){ // 上车情况下的预充达不到阈值, 报故障
-//             if ((Precharge_Count >= (10 * 2)) && (A03.State.Charge_flag == 0))
+//             // if((Precharge_Count >= (AF.Threshold.Precharge_Time * 2)) && (AF.State.Charge_flag == 0)){ // 上车情况下的预充达不到阈值, 报故障
+//             if ((Precharge_Count >= (10 * 2)) && (AF.State.Charge_flag == 0))
 //             {                                 // 上车情况下的预充达不到阈值, 报故障
-//                 A03.Alarm.Precharge_Fail = 1; // 预充失败告警
-//                 if (!(A03.Alarm.error_mute & Precharge_Fail_mute))
+//                 AF.Alarm.Precharge_Fail = 1; // 预充失败告警
+//                 if (!(AF.Alarm.error_mute & Precharge_Fail_mute))
 //                 {            // 屏蔽位判断,如果没有设置屏蔽位则可以报警, 其实也就是判断相关位有没有置为1,如果是1那不管左移多少位都是大于0的
 //                     Error(); // 输出故障信号-关闭继电器-修改状态为error
 //                 }
 //                 Precharge_Count = 0;
 //             }
-//             else if ((Precharge_Count >= 40) && (A03.State.Charge_flag == 1))
+//             else if ((Precharge_Count >= 40) && (AF.State.Charge_flag == 1))
 //             {                                 // 充电情况下的预充达不到阈值，报故障
-//                 A03.Alarm.Precharge_Fail = 1; // 预充失败告警
-//                 if (!(A03.Alarm.error_mute & Precharge_Fail_mute))
+//                 AF.Alarm.Precharge_Fail = 1; // 预充失败告警
+//                 if (!(AF.Alarm.error_mute & Precharge_Fail_mute))
 //                 {            // 屏蔽位判断,如果没有设置屏蔽位则可以报警, 其实也就是判断相关位有没有置为1,如果是1那不管左移多少位都是大于0的
 //                     Error(); // 输出故障信号-关闭继电器-修改状态为error
 //                 }
@@ -401,11 +401,11 @@
 // // task1 充电状态下发送CAN数据给充电机
 // void charge_ing(void *parameterNull)
 // {
-//     if (A03.State.BMS_State == BMS_CHARGE)
+//     if (AF.State.BMS_State == BMS_CHARGE)
 //         Can_Send_Charge(ENABLE); // 充电状态下才能发充电机CAN数据, 启动充电机
-//     else if (A03.State.BMS_State == BMS_CHARGEDONE)
+//     else if (AF.State.BMS_State == BMS_CHARGEDONE)
 //         Can_Send_Charge(DISABLE); // 充电完成, 关闭充电机输出
-//     else if ((A03.State.BMS_State == BMS_ERROR) && (A03.State.Charge_flag == 1))
+//     else if ((AF.State.BMS_State == BMS_ERROR) && (AF.State.Charge_flag == 1))
 //         Can_Send_Charge(DISABLE); // 充电过程中出现了错误, 也要发送关闭充电机输出
 // }
 // /*	task2 BMS_StateMachine()
@@ -420,26 +420,26 @@
 //     Hall_Count++;
 //     if (Hall_Count > 2)
 //     { // 10s离线 现在并未考虑更低等级的霍尔电流计离线报错，而是只要断线计数大于2就直接进报错
-//         A03.Alarm.Hall_Openwires = 1;
-//         if (!(A03.Alarm.error_mute & Hall_Openwires_mute))
+//         AF.Alarm.Hall_Openwires = 1;
+//         if (!(AF.Alarm.error_mute & Hall_Openwires_mute))
 //         { // 判断相应的位是否被禁止告警
 //             Error();
 //         }
 //         return;
 //     }
-//     else if (Hall_Count > A03.Threshold.Hall_Openwires_LV2)
+//     else if (Hall_Count > AF.Threshold.Hall_Openwires_LV2)
 //     { // 8s离线
-//         A03.Alarm.Hall_Openwires = 2;
+//         AF.Alarm.Hall_Openwires = 2;
 //         return;
 //     }
-//     else if (Hall_Count > A03.Threshold.Hall_Openwires_LV3)
+//     else if (Hall_Count > AF.Threshold.Hall_Openwires_LV3)
 //     { // 5s离线
-//         A03.Alarm.Hall_Openwires = 3;
+//         AF.Alarm.Hall_Openwires = 3;
 //         return;
 //     }
-//     else if (Hall_Count > A03.Threshold.Hall_Openwires_LV4)
+//     else if (Hall_Count > AF.Threshold.Hall_Openwires_LV4)
 //     { // 1s离线
-//         A03.Alarm.Hall_Openwires = 4;
+//         AF.Alarm.Hall_Openwires = 4;
 //     }
 // }
 
@@ -449,8 +449,8 @@
 //  * */
 // // void State_Upgrade(){
 // // 	//预充电压&&总压采集
-// // 	A03.State.TotalVoltage=TS_Voltage();
-// // 	A03.State.PrechargeVoltage=PRE_Voltage();
+// // 	AF.State.TotalVoltage=TS_Voltage();
+// // 	AF.State.PrechargeVoltage=PRE_Voltage();
 // // 	//AIRS状态采集
 // // 	AIRP_State();
 // // 	AIRN_State();
@@ -466,12 +466,12 @@
 // void State_Upgrade(void *parameterNull)
 // {
 //     // 预充电压&&总压采集
-//     A03.State.TotalVoltage = TS_Voltage();
-//     A03.State.PrechargeVoltage = PRE_Voltage();
+//     AF.State.TotalVoltage = TS_Voltage();
+//     AF.State.PrechargeVoltage = PRE_Voltage();
 //     // AIRS状态采集
-//     A03.Relay.AIRP_State = AIRP_State();
-//     A03.Relay.AIRN_State = AIRN_State();
-//     A03.Relay.PrechargeAIR_State = PREAIR_State();
+//     AF.Relay.AIRP_State = AIRP_State();
+//     AF.Relay.AIRN_State = AIRN_State();
+//     AF.Relay.PrechargeAIR_State = PREAIR_State();
 //     // 高压异常判断 累积电压与总压差值
 //     Vol_deviance();
 //     // 充放电过流判断 充电判断
@@ -487,108 +487,108 @@
 //     vu16 Delta = 0;
 //     u8 precent;
 //     // 绝对值计算
-//     if (A03.State.TotalVoltage > A03.State.TotalVoltage_cal)
+//     if (AF.State.TotalVoltage > AF.State.TotalVoltage_cal)
 //     {
-//         Delta = A03.State.TotalVoltage - A03.State.TotalVoltage_cal;
-//         precent = 100.0f * (Delta / A03.State.TotalVoltage); // 单位: %
+//         Delta = AF.State.TotalVoltage - AF.State.TotalVoltage_cal;
+//         precent = 100.0f * (Delta / AF.State.TotalVoltage); // 单位: %
 //     }
 //     else
 //     {
-//         Delta = A03.State.TotalVoltage_cal - A03.State.TotalVoltage;
-//         precent = 100.0f * (Delta / A03.State.TotalVoltage_cal); // 单位: %
+//         Delta = AF.State.TotalVoltage_cal - AF.State.TotalVoltage;
+//         precent = 100.0f * (Delta / AF.State.TotalVoltage_cal); // 单位: %
 //     }
 
-//     if (precent > A03.Threshold.Vol_Error_LV4)
+//     if (precent > AF.Threshold.Vol_Error_LV4)
 //         Vol_deverror++; // 缓冲一段，避免采样有误差或者突然有个大偏差导致的误判
 //     else
 //         Vol_deverror = 0;
 //     if (Vol_deverror > 2)
 //     {
-//         if (precent > A03.Threshold.Vol_Error_LV1)
+//         if (precent > AF.Threshold.Vol_Error_LV1)
 //         { // 一级故障并需要报警
-//             A03.Alarm.Vol_Error = 1;
-//             if ((A03.Alarm.error_mute & Vol_Error_mute) == 0)
+//             AF.Alarm.Vol_Error = 1;
+//             if ((AF.Alarm.error_mute & Vol_Error_mute) == 0)
 //             { // 判断相应的位是否被禁止告警
 //                 Error();
 //             }
 //         }
-//         else if (precent > A03.Threshold.Vol_Error_LV2)
-//             A03.Alarm.Vol_Error = 2;
-//         else if (precent > A03.Threshold.Vol_Error_LV3)
-//             A03.Alarm.Vol_Error = 3;
-//         else if (precent > A03.Threshold.Vol_Error_LV4)
-//             A03.Alarm.Vol_Error = 4;
+//         else if (precent > AF.Threshold.Vol_Error_LV2)
+//             AF.Alarm.Vol_Error = 2;
+//         else if (precent > AF.Threshold.Vol_Error_LV3)
+//             AF.Alarm.Vol_Error = 3;
+//         else if (precent > AF.Threshold.Vol_Error_LV4)
+//             AF.Alarm.Vol_Error = 4;
 //     }
 // }
 // // task4从属函数: 电流判断, 判断在充电和放电时候电流是否过流
 // void Current_detect()
 // {
-//     vs16 temp_cur = A03.State.TotalCurrent / 100; // 将电流单位从mA转换成0.1A/bit, 如6000mA被转化为60, 也就是6A
+//     vs16 temp_cur = AF.State.TotalCurrent / 100; // 将电流单位从mA转换成0.1A/bit, 如6000mA被转化为60, 也就是6A
 //     if (temp_cur < 0)
 //         temp_cur = (-1) * temp_cur; // 取个绝对值
-//     if (A03.State.BMS_State == BMS_RUN)
+//     if (AF.State.BMS_State == BMS_RUN)
 //     { // 此时电流为正值
-//         if (temp_cur > A03.Threshold.StaticDischarge_OC_LV1)
+//         if (temp_cur > AF.Threshold.StaticDischarge_OC_LV1)
 //         {
-//             A03.Alarm.StaticDischarge_OC = 1;
-//             if (!(A03.Alarm.error_mute & StaticDischarge_OC_mute))
+//             AF.Alarm.StaticDischarge_OC = 1;
+//             if (!(AF.Alarm.error_mute & StaticDischarge_OC_mute))
 //             { // 判断相应的位是否被禁止告警
 //                 Error();
 //             }
 //             return;
 //         }
-//         else if (temp_cur > A03.Threshold.StaticDischarge_OC_LV2)
+//         else if (temp_cur > AF.Threshold.StaticDischarge_OC_LV2)
 //         {
-//             A03.Alarm.StaticDischarge_OC = 2;
-//             if (!(A03.Alarm.error_mute & StaticDischarge_OC_mute))
+//             AF.Alarm.StaticDischarge_OC = 2;
+//             if (!(AF.Alarm.error_mute & StaticDischarge_OC_mute))
 //             { // 判断相应的位是否被禁止告警
 //                 Error();
 //             }
 //             return;
 //         }
-//         else if (temp_cur > A03.Threshold.StaticDischarge_OC_LV3)
+//         else if (temp_cur > AF.Threshold.StaticDischarge_OC_LV3)
 //         {
-//             A03.Alarm.StaticDischarge_OC = 3;
-//             if (!(A03.Alarm.error_mute & StaticDischarge_OC_mute))
+//             AF.Alarm.StaticDischarge_OC = 3;
+//             if (!(AF.Alarm.error_mute & StaticDischarge_OC_mute))
 //             { // 判断相应的位是否被禁止告警
 //                 Error();
 //             }
 //             return;
 //         }
-//         else if (temp_cur > A03.Threshold.StaticDischarge_OC_LV4)
+//         else if (temp_cur > AF.Threshold.StaticDischarge_OC_LV4)
 //         {
-//             A03.Alarm.StaticDischarge_OC = 4;
-//             if (!(A03.Alarm.error_mute & StaticDischarge_OC_mute))
+//             AF.Alarm.StaticDischarge_OC = 4;
+//             if (!(AF.Alarm.error_mute & StaticDischarge_OC_mute))
 //             { // 判断相应的位是否被禁止告警
 //                 Error();
 //             }
 //             return;
 //         }
 //     }
-//     else if (A03.State.BMS_State == BMS_CHARGE)
+//     else if (AF.State.BMS_State == BMS_CHARGE)
 //     { // 此时电流为负值
-//         if (temp_cur > A03.Threshold.StaticCharge_OC_LV1)
+//         if (temp_cur > AF.Threshold.StaticCharge_OC_LV1)
 //         {
-//             A03.Alarm.StaticCharge_OC = 1;
-//             if (!(A03.Alarm.error_mute & StaticCharge_OC_mute))
+//             AF.Alarm.StaticCharge_OC = 1;
+//             if (!(AF.Alarm.error_mute & StaticCharge_OC_mute))
 //             { // 判断相应的位是否被禁止告警
 //                 Error();
 //             }
 //             return;
 //         }
-//         else if (temp_cur > A03.Threshold.StaticCharge_OC_LV2)
+//         else if (temp_cur > AF.Threshold.StaticCharge_OC_LV2)
 //         {
-//             A03.Alarm.StaticCharge_OC = 2;
+//             AF.Alarm.StaticCharge_OC = 2;
 //             return;
 //         }
-//         else if (temp_cur > A03.Threshold.StaticCharge_OC_LV3)
+//         else if (temp_cur > AF.Threshold.StaticCharge_OC_LV3)
 //         {
-//             A03.Alarm.StaticCharge_OC = 3;
+//             AF.Alarm.StaticCharge_OC = 3;
 //             return;
 //         }
-//         else if (temp_cur > A03.Threshold.StaticCharge_OC_LV4)
+//         else if (temp_cur > AF.Threshold.StaticCharge_OC_LV4)
 //         {
-//             A03.Alarm.StaticCharge_OC = 4;
+//             AF.Alarm.StaticCharge_OC = 4;
 //         }
 //     }
 // }
@@ -596,12 +596,12 @@
 // void Fans_control()
 // {
 //     /*超过开风扇阈值要开风扇, 还需要判断BMS是否处于工装模式, 否则会引起继电器一直开合*/
-//     if (((A03.Cell.MaxTemp > A03.Threshold.Fans_Start_OT) || ((A03.Cell.MaxTemp - A03.Cell.MinTemp) > A03.Threshold.Fans_Start_ODT)) && (A03.State.BMS_State != BMS_Manual_MODE))
+//     if (((AF.Cell.MaxTemp > AF.Threshold.Fans_Start_OT) || ((AF.Cell.MaxTemp - AF.Cell.MinTemp) > AF.Threshold.Fans_Start_ODT)) && (AF.State.BMS_State != BMS_Manual_MODE))
 //     {
 //         Fans_ON();
 //     }
 //     /*要同时达到两个关风扇的阈值条件才能关风扇 还需要判断BMS是否处于工装模式, 否则会引起继电器一直开合*/
-//     else if (((A03.Cell.MaxTemp < A03.Threshold.Fans_End_OT) && ((A03.Cell.MaxTemp - A03.Cell.MinTemp) < A03.Threshold.Fans_End_ODT)) && (A03.State.BMS_State != BMS_Manual_MODE))
+//     else if (((AF.Cell.MaxTemp < AF.Threshold.Fans_End_OT) && ((AF.Cell.MaxTemp - AF.Cell.MinTemp) < AF.Threshold.Fans_End_ODT)) && (AF.State.BMS_State != BMS_Manual_MODE))
 //     {
 //         Fans_OFF();
 //     }
@@ -614,8 +614,8 @@
 //     wakeup_sleep(Total_ic);
 //     DaisyVol();                                         // 采集单体电压
 //     DaisyTem();                                         // 采集单体温度
-//     Openwire_check(&A03, Total_ic, n_Cell, Module);     // 电压采集断线检测
-//     save_Openwire_Temp(&A03, Total_ic, n_Cell, Module); // 温度采集断线检测
+//     Openwire_check(&AF, Total_ic, n_Cell, Module);     // 电压采集断线检测
+//     save_Openwire_Temp(&AF, Total_ic, n_Cell, Module); // 温度采集断线检测
 // }
 
 // /*	task6 断线检测
@@ -633,7 +633,7 @@
 // void BMS_Can(void *parameterNull)
 // {
 //     // 发送Can数据 //实际上上位机can始终使能，整车can只发送整车状态始终使能
-//     if (A03.State.Charge_flag)
+//     if (AF.State.Charge_flag)
 //     {                                   // BMS接上了充电机
 //         Can_Send_Data(DISABLE, ENABLE); // 充电CAN只发拓展帧充电数据, BDUCAN发BMS数据
 //     }
@@ -650,8 +650,8 @@
 // {
 //     // 更改了下电逻辑在BMS_RUN()里面, 所以这里注释掉了
 //     //	if(Trigger_True){	//下点火信号中断以后经过50ms, 尚且存疑, 所以需要进行if判断
-//     //		if((!ON_State())&&(A03.State.BMS_State!=BMS_ERROR)){	//失去点火信号, 同时BMS正常下点火(不是error状态)
-//     //			A03.State.BMS_State=BMS_SDC_OFF;
+//     //		if((!ON_State())&&(AF.State.BMS_State!=BMS_ERROR)){	//失去点火信号, 同时BMS正常下点火(不是error状态)
+//     //			AF.State.BMS_State=BMS_SDC_OFF;
 //     //			BMS_SDC_Off();
 //     //			Trigger_True=0; 	//跑完后,标志位清零
 //     //		}
@@ -683,9 +683,9 @@
 //             HAL_Delay(5); // 消抖
 //             if (IMD_State())
 //             {
-//                 A03.Alarm.IMD_Error = 1; // 设置故障位
+//                 AF.Alarm.IMD_Error = 1; // 设置故障位
 //                 first_in = 0;            // 不要再第二次进入这个函数了, 因为我觉得持续地让单片机每次进这个函数都有存在delay个5ms不是太好
-//                 if ((A03.Alarm.error_mute & IMD_Error_mute) == 0)
+//                 if ((AF.Alarm.error_mute & IMD_Error_mute) == 0)
 //                 {
 //                     Error();
 //                 }
@@ -697,7 +697,7 @@
 //         }
 //         if (IMD_State() == 0)
 //         {
-//             A03.Alarm.IMD_Error = 0;
+//             AF.Alarm.IMD_Error = 0;
 //         }
 //     }
 //     else

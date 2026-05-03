@@ -13,7 +13,7 @@
 
 extern CAN_HandleTypeDef hcan1;
 extern CAN_HandleTypeDef hcan2;
-extern BMS A03;
+extern BMS AF;
 extern vu8 Hall_Count;
 extern vu8 Balance_flag;
 vu8 charge_cur_count = 0; // 初值为0, 用于统计充电电流CAN数据发了多少次, 当单体电压充满后会清零
@@ -86,7 +86,7 @@ void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan)
 {
     uint8_t aRxData[8];
     CAN_RxHeaderTypeDef hCAN1_RxHeader;                 // 接收句柄，用于记录接收到的数据信息内的各个帧的数据，包括ID用于判断指令
-    static vu8 *temp_threshold = (vu8 *)&A03.Threshold; // 阈值的中间变量，赋予E03中的阈值数据的地址
+    static vu8 *temp_threshold = (vu8 *)&AF.Threshold; // 阈值的中间变量，赋予E03中的阈值数据的地址
     static vu16 threshold_id = 0x140;
     vu8 temp_charge[8] = {0};
 
@@ -97,17 +97,17 @@ void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan)
             /*阈值恢复默认值指令*/
             if (hCAN1_RxHeader.StdId == 0x101)
             {
-                A03.State.Init_flag = 0;
+                AF.State.Init_flag = 0;
                 Flash_Write_Init_Flag();                                                                     // 往Flash里面存Init_Flag值
                 Threshold_Update();                                                                          // 更新BMS的阈值
-                Can_Send_Package((u8 *)&A03.Threshold, CAN_ID_THRESHOLD, CAN_PL_THRESHOLD, ENABLE, DISABLE); // 向上位机传回阈值
-                // A03.State.Charge_flag   = 1;
+                Can_Send_Package((u8 *)&AF.Threshold, CAN_ID_THRESHOLD, CAN_PL_THRESHOLD, ENABLE, DISABLE); // 向上位机传回阈值
+                // AF.State.Charge_flag   = 1;
 
             } // 0x140 - 0x14D   14组
             /*BDU更改错误位屏蔽*/
             if (hCAN1_RxHeader.StdId == 0x132)
             {
-                A03.Alarm.error_mute = aRxData[0] + (aRxData[1] << 8) + (aRxData[2] << 16) + (aRxData[3] << 24);
+                AF.Alarm.error_mute = aRxData[0] + (aRxData[1] << 8) + (aRxData[2] << 16) + (aRxData[3] << 24);
                 Flash_Write_Errormute(); // 更改开机时的默认屏蔽位
             }
             /*BDU修改阈值*/
@@ -122,58 +122,58 @@ void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan)
                 if (threshold_id > 0X14D)
                 {                         // 修改到threshold数组的最后一个值, 则进行指针的复位, 需要结合BMS的CAN协议来看
                     threshold_id = 0x140; // 复位
-                    temp_threshold = (vu8 *)&A03.Threshold;
-                    A03.State.Init_flag = 1;       // 修改了阈值则伴随修改标志位为1
+                    temp_threshold = (vu8 *)&AF.Threshold;
+                    AF.State.Init_flag = 1;       // 修改了阈值则伴随修改标志位为1
                     Flash_SE(Flash_Sec_Init_Flag); // 向Flash存进最新的flag
-                    Flash_Write((u8 *)&A03.State.Init_flag, Flash_Addr_Init_Flag, sizeof(A03.State.Init_flag) / sizeof(vu8));
+                    Flash_Write((u8 *)&AF.State.Init_flag, Flash_Addr_Init_Flag, sizeof(AF.State.Init_flag) / sizeof(vu8));
                     Flash_Write_Threshold(); // 向Flash存进最新的Threshold
                 }
             }
             if (hCAN1_RxHeader.StdId == 0x14E)
             { /*收到该指令发送阈值数据*/ // 对应上位机得到更新阈值指令
-                Can_Send_Package((u8 *)&A03.Threshold, CAN_ID_THRESHOLD, CAN_PL_THRESHOLD, ENABLE, DISABLE);
+                Can_Send_Package((u8 *)&AF.Threshold, CAN_ID_THRESHOLD, CAN_PL_THRESHOLD, ENABLE, DISABLE);
             }
             /*进入工装模式*/
             if (hCAN1_RxHeader.StdId == 0x150)
             {
-                A03.Tooling.AIRP_Ctrl = aRxData[0]; // 更改工装模式配置
-                A03.Tooling.AIRN_Ctrl = aRxData[1];
-                A03.Tooling.PrechargeAIR_Ctrl = aRxData[2];
-                A03.Tooling.Error_Ctrl = aRxData[3];
-                A03.Tooling.Fans_Ctrl = aRxData[4];
-                A03.Tooling.Manual_Enable = aRxData[5];
-                A03.Tooling.Active_onHV = aRxData[6];
-                A03.State.BMS_State = BMS_Manual_MODE; // 进入工装模式
+                AF.Tooling.AIRP_Ctrl = aRxData[0]; // 更改工装模式配置
+                AF.Tooling.AIRN_Ctrl = aRxData[1];
+                AF.Tooling.PrechargeAIR_Ctrl = aRxData[2];
+                AF.Tooling.Error_Ctrl = aRxData[3];
+                AF.Tooling.Fans_Ctrl = aRxData[4];
+                AF.Tooling.Manual_Enable = aRxData[5];
+                AF.Tooling.Active_onHV = aRxData[6];
+                AF.State.BMS_State = BMS_Manual_MODE; // 进入工装模式
             }
             // 充电相关   0x151 - 0x153 恢复默认，写入，更新充电阈值
             if (hCAN1_RxHeader.StdId == 0x151)
             { // 恢复默认
-                A03.charge.ChargeVol_tx = 6000;
-                A03.charge.ChargeCur_tx = 30;
-                temp_charge[0] = (A03.charge.ChargeVol_tx & 0xFF); // 低8位
-                temp_charge[1] = (A03.charge.ChargeVol_tx >> 8);   // 高8位
-                temp_charge[2] = (A03.charge.ChargeCur_tx & 0xFF);
-                temp_charge[3] = (A03.charge.ChargeCur_tx >> 8);
+                AF.charge.ChargeVol_tx = 6000;
+                AF.charge.ChargeCur_tx = 30;
+                temp_charge[0] = (AF.charge.ChargeVol_tx & 0xFF); // 低8位
+                temp_charge[1] = (AF.charge.ChargeVol_tx >> 8);   // 高8位
+                temp_charge[2] = (AF.charge.ChargeCur_tx & 0xFF);
+                temp_charge[3] = (AF.charge.ChargeCur_tx >> 8);
                 Can_Send_Package((u8 *)&temp_charge, CAN_ID_CHARGE_PARA, CAN_PL_CHARGE_PARA, ENABLE, DISABLE);
             }
             if (hCAN1_RxHeader.StdId == 0x152)
             {                                                             // 写入
-                A03.charge.ChargeVol_tx = aRxData[0] + (aRxData[1] << 8); // 电压
-                A03.charge.ChargeCur_tx = aRxData[2] + (aRxData[3] << 8); // 电流
+                AF.charge.ChargeVol_tx = aRxData[0] + (aRxData[1] << 8); // 电压
+                AF.charge.ChargeCur_tx = aRxData[2] + (aRxData[3] << 8); // 电流
             }
             if (hCAN1_RxHeader.StdId == 0x153)
             {                                                      // 更新
-                temp_charge[0] = (A03.charge.ChargeVol_tx & 0xFF); // 低8位
-                temp_charge[1] = (A03.charge.ChargeVol_tx >> 8);   // 高8位
-                temp_charge[2] = (A03.charge.ChargeCur_tx & 0xFF);
-                temp_charge[3] = (A03.charge.ChargeCur_tx >> 8);
+                temp_charge[0] = (AF.charge.ChargeVol_tx & 0xFF); // 低8位
+                temp_charge[1] = (AF.charge.ChargeVol_tx >> 8);   // 高8位
+                temp_charge[2] = (AF.charge.ChargeCur_tx & 0xFF);
+                temp_charge[3] = (AF.charge.ChargeCur_tx >> 8);
                 Can_Send_Package((u8 *)&temp_charge, CAN_ID_CHARGE_PARA, CAN_PL_CHARGE_PARA, ENABLE, DISABLE);
             }
             if (hCAN1_RxHeader.StdId == 0x154)
             { // 清除故障位
                 for (u8 i = 4; i < 22; i++)
                 {
-                    *((vu8 *)&A03.Alarm + i) = 0;
+                    *((vu8 *)&AF.Alarm + i) = 0;
                 }
             }
             if (hCAN1_RxHeader.StdId == 0x155)
@@ -189,13 +189,13 @@ void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan)
             {
                 if ((aRxData[0] << 24) + (aRxData[1] << 16) + (aRxData[2] << 8) + aRxData[3] == 0xffff)
                 {
-                    A03.Alarm.Hall_Error = 1;
+                    AF.Alarm.Hall_Error = 1;
                 }
                 else
                 {
-                    A03.State.TotalCurrent = (aRxData[0] << 24) + (aRxData[1] << 16) + (aRxData[2] << 8) + aRxData[3] - 0x80000000;
+                    AF.State.TotalCurrent = (aRxData[0] << 24) + (aRxData[1] << 16) + (aRxData[2] << 8) + aRxData[3] - 0x80000000;
                     Hall_Count = 0; // 接收到霍尔电流信息, 清除计数，该计数用于霍尔电流计断线判断
-                    if (A03.State.BMS_State == BMS_RUN || A03.State.BMS_State == BMS_CHARGE)
+                    if (AF.State.BMS_State == BMS_RUN || AF.State.BMS_State == BMS_CHARGE)
                     {
                         CalcSOC(); // 计算SOC
                     }
@@ -218,7 +218,7 @@ void CalcAveTemp(void)
     uint16_t sumOfTemp = 0, aveTemp;
     for (int i = 0; i < 5; i++)
     {
-        sumOfTemp += A03.Cell.Temp[i];
+        sumOfTemp += AF.Cell.Temp[i];
     }
     aveTemp = (uint16_t)(sumOfTemp / 10.0 * 5.0); // 保留一位小数
     uint8_t data[8] = {0};
@@ -233,16 +233,16 @@ void CalcAveTemp(void)
 void CalcSOC(void)
 {
     static int32_t electricChargeDelta = 0;
-    electricChargeDelta += A03.State.TotalCurrent * 16;
+    electricChargeDelta += AF.State.TotalCurrent * 16;
     if (electricChargeDelta >= 50400000)
     {
         electricChargeDelta = electricChargeDelta - 50400000;
-        A03.State.SOC -= 1;
+        AF.State.SOC -= 1;
     }
     else if (electricChargeDelta <= -50400000)
     {
         electricChargeDelta = electricChargeDelta + 50400000;
-        A03.State.SOC += 1;
+        AF.State.SOC += 1;
     }
 }
 
@@ -259,26 +259,26 @@ void HAL_CAN_RxFifo1MsgPendingCallback(CAN_HandleTypeDef *hcan)
             if (hCAN2_RxHeader.ExtId == 0x18FF50E5)
             { // 收到充电机发送目前自己的电压和电流
                 // KeepChargerCommunicate();
-                A03.charge.ChargeVol_rx = (aRxData[0] << 8) + aRxData[1];
-                A03.charge.ChargeCur_rx = (aRxData[2] << 8) + aRxData[3];
-                A03.charge.ChargeStatus_rx = aRxData[4]; // 充电机当前状态
-                A03.State.Charge_flag = 1;               // flag等于1代表收到充电机信号, 可以进行预充
+                AF.charge.ChargeVol_rx = (aRxData[0] << 8) + aRxData[1];
+                AF.charge.ChargeCur_rx = (aRxData[2] << 8) + aRxData[3];
+                AF.charge.ChargeStatus_rx = aRxData[4]; // 充电机当前状态
+                AF.State.Charge_flag = 1;               // flag等于1代表收到充电机信号, 可以进行预充
                 if (ChargeCan_count <= 20)
                 {                      // 接收充电机CAN计数，开始时充电机并未进入充电，防止在此时直接进报错
                     ChargeCan_count++; // 超过20次后计数停留在21，保证后续故障检测报错
                 }
-                if (A03.charge.ChargeStatus_rx == 0x10)
+                if (AF.charge.ChargeStatus_rx == 0x10)
                 { // 表示充电机没有错误, 详情看铁城充电协议
                   // 充电程序的下一步要看statemachine();
                 }
-                else if (A03.charge.ChargeStatus_rx == 0x00)
+                else if (AF.charge.ChargeStatus_rx == 0x00)
                 {
                     // 此时正常充电, 空走一下
                 }
                 else if (ChargeCan_count >= 20)
                 {                                      // 表示充电机有错误, 详情看铁城充电协议
-                    A03.Alarm.Chargemachine_Error = 1; // 充电机故障标志位置1
-                    if ((A03.Alarm.error_mute & Chargemachine_Error_mute) == 0)
+                    AF.Alarm.Chargemachine_Error = 1; // 充电机故障标志位置1
+                    if ((AF.Alarm.error_mute & Chargemachine_Error_mute) == 0)
                     {
                         Error(); // BMS进入故障, 关闭输出
                     }
@@ -387,24 +387,24 @@ uint8_t CAN_Transmit(const void *buf, uint32_t len, uint8_t number)
  */
 void Can_Send_Data(u8 can1_state, u8 can2_state) // 用在BMS_can
 {
-    Can_Send_Package((u8 *)&A03.State, CAN_ID_BMS_state, CAN_PL_BMS_state, ENABLE, can2_state); // BMS整体状态
+    Can_Send_Package((u8 *)&AF.State, CAN_ID_BMS_state, CAN_PL_BMS_state, ENABLE, can2_state); // BMS整体状态
     /*电芯状态*/
-    Can_Send_Package((u8 *)&A03.Cell.Vol[0], CAN_ID_CELL_Vol, CAN_PL_CELL_Vol, ENABLE, DISABLE);          // 单体电压
-    Can_Send_Package((u8 *)&A03.Cell.Temp[0], CAN_ID_CELL_Tem, CAN_PL_CELL_Tem, ENABLE, DISABLE);         // 单体温度
-    Can_Send_Package((u8 *)&A03.Cell.MaxVol, CAN_ID_CELL_MVol, CAN_PL_CELL_MVol, ENABLE, DISABLE);        // 单体极值
-    Can_Send_Package((u8 *)&A03.Cell.DCC[0], CAN_ID_CELL_Dcc, CAN_PL_CELL_Dcc, ENABLE, DISABLE);          // 单体均衡状态
-    Can_Send_Package((u8 *)&A03.Cell.MaxVol_No, CAN_ID_CELL_MVolNo, CAN_PL_CELL_MVolNo, ENABLE, DISABLE); // 单体极值序号
-    Can_Send_Package((u8 *)&A03.Relay, CAN_ID_RELAY_STATE, CAN_PL_RELAY_STATE, ENABLE, DISABLE);          // 继电器状态
-    Can_Send_Package((u8 *)&A03.charge, CAN_ID_CHARGE_STATE, CAN_PL_CHARGE_STATE, ENABLE, DISABLE);       // 充电状态
+    Can_Send_Package((u8 *)&AF.Cell.Vol[0], CAN_ID_CELL_Vol, CAN_PL_CELL_Vol, ENABLE, DISABLE);          // 单体电压
+    Can_Send_Package((u8 *)&AF.Cell.Temp[0], CAN_ID_CELL_Tem, CAN_PL_CELL_Tem, ENABLE, DISABLE);         // 单体温度
+    Can_Send_Package((u8 *)&AF.Cell.MaxVol, CAN_ID_CELL_MVol, CAN_PL_CELL_MVol, ENABLE, DISABLE);        // 单体极值
+    Can_Send_Package((u8 *)&AF.Cell.DCC[0], CAN_ID_CELL_Dcc, CAN_PL_CELL_Dcc, ENABLE, DISABLE);          // 单体均衡状态
+    Can_Send_Package((u8 *)&AF.Cell.MaxVol_No, CAN_ID_CELL_MVolNo, CAN_PL_CELL_MVolNo, ENABLE, DISABLE); // 单体极值序号
+    Can_Send_Package((u8 *)&AF.Relay, CAN_ID_RELAY_STATE, CAN_PL_RELAY_STATE, ENABLE, DISABLE);          // 继电器状态
+    Can_Send_Package((u8 *)&AF.charge, CAN_ID_CHARGE_STATE, CAN_PL_CHARGE_STATE, ENABLE, DISABLE);       // 充电状态
     /*告警*/
-    Can_Send_Package((u8 *)&A03.Alarm, CAN_ID_ALARM, CAN_PL_ALARM, ENABLE, DISABLE);
-    Can_Send_Package((u8 *)&A03.Alarm.Openwire_Vol[0], CAN_ID_OpenVol, CAN_PL_OpenVol, ENABLE, DISABLE);  // 开路电压
-    Can_Send_Package((u8 *)&A03.Alarm.Openwire_Temp[0], CAN_ID_OpenTem, CAN_PL_OpenTem, ENABLE, DISABLE); // 开路温度采集
+    Can_Send_Package((u8 *)&AF.Alarm, CAN_ID_ALARM, CAN_PL_ALARM, ENABLE, DISABLE);
+    Can_Send_Package((u8 *)&AF.Alarm.Openwire_Vol[0], CAN_ID_OpenVol, CAN_PL_OpenVol, ENABLE, DISABLE);  // 开路电压
+    Can_Send_Package((u8 *)&AF.Alarm.Openwire_Temp[0], CAN_ID_OpenTem, CAN_PL_OpenTem, ENABLE, DISABLE); // 开路温度采集
     /*工装的数据只接受但不发, 阈值等待ID为14E的CAN再发送阈值*/
     //! 发送寄存器 EF250810
-    Can_Send_Package((u8 *)&A03.Codes.A_CODES_GPIO[0], 0x170, 12, ENABLE, DISABLE);
-    Can_Send_Package((u8 *)&A03.Codes.A_CODES_REF[0], 0x17C, 2, ENABLE, DISABLE);
-    Can_Send_Package((u8 *)&A03.Codes.B_CODES_DELTA[0], 0x17E, 36, ENABLE, DISABLE);
+    Can_Send_Package((u8 *)&AF.Codes.A_CODES_GPIO[0], 0x170, 12, ENABLE, DISABLE);
+    Can_Send_Package((u8 *)&AF.Codes.A_CODES_REF[0], 0x17C, 2, ENABLE, DISABLE);
+    Can_Send_Package((u8 *)&AF.Codes.B_CODES_DELTA[0], 0x17E, 36, ENABLE, DISABLE);
 }
 /**
  * CAN发送充电数据, 具体协议需要看铁城充电机的协议
@@ -425,8 +425,8 @@ void Can_Send_Charge(u8 Charge_state) // 用在charge_ing
     if (Charge_state == ENABLE)
     {
         // 定义好发送的CAN数据
-        aTxData[0] = (A03.charge.ChargeVol_tx >> 8);   // 充电电压, 输出电压高字节
-        aTxData[1] = (A03.charge.ChargeVol_tx & 0xFF); // 充电电压, 输出电压低字节
+        aTxData[0] = (AF.charge.ChargeVol_tx >> 8);   // 充电电压, 输出电压高字节
+        aTxData[1] = (AF.charge.ChargeVol_tx & 0xFF); // 充电电压, 输出电压低字节
         aTxData[4] = 0;                                // ENABLE代表开启充电机
         for (i = 5; i < 8; i++)
         { // 都是保留位, 给没用的数据进行0的初始化,防止数据乱跑
@@ -452,8 +452,8 @@ void Can_Send_Charge(u8 Charge_state) // 用在charge_ing
         }
         else
         {                                                  // 第15次以后
-            aTxData[2] = (A03.charge.ChargeCur_tx >> 8);   // 充电电流, 输出电流高字节
-            aTxData[3] = (A03.charge.ChargeCur_tx & 0xFF); // 充电电流, 输出电流低字节
+            aTxData[2] = (AF.charge.ChargeCur_tx >> 8);   // 充电电流, 输出电流高字节
+            aTxData[3] = (AF.charge.ChargeCur_tx & 0xFF); // 充电电流, 输出电流低字节
         }
     }
     else

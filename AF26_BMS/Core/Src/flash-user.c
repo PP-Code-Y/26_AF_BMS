@@ -27,7 +27,7 @@ Size：发送数据的字节数，1 就是发送一个字节数据
 Timeout：超时时间，就是执行发送函数最长的时间，超过该时间自动退出函数
 */
 
-extern BMS A03;
+extern BMS AF;
 // extern TIME time;
 
 // 复位
@@ -217,42 +217,42 @@ void Flash_Write(uint8_t *data, uint32_t start_addr, uint16_t size)
 /************************以下是FLASH的BMS函数**********************/
 uint8_t Flash_Read_Init_Flag(void)
 {
-	Flash_Read((u8 *)&A03.State.Init_flag, Flash_Addr_Init_Flag, sizeof(A03.State.Init_flag) / sizeof(vu8)); // 读取Flash的Init_Flag，1个字节
-	return A03.State.Init_flag;																				 // 将最新的值储存并返回
+	Flash_Read((u8 *)&AF.State.Init_flag, Flash_Addr_Init_Flag, sizeof(AF.State.Init_flag) / sizeof(vu8)); // 读取Flash的Init_Flag，1个字节
+	return AF.State.Init_flag;																				 // 将最新的值储存并返回
 }
 
 void Flash_Write_Init_Flag(void)
 {
 	Flash_SE(Flash_Sec_Init_Flag); // 向Flash存进最新的flag
-	Flash_Write((u8 *)&A03.State.Init_flag, Flash_Addr_Init_Flag, sizeof(A03.State.Init_flag) / sizeof(vu8));
+	Flash_Write((u8 *)&AF.State.Init_flag, Flash_Addr_Init_Flag, sizeof(AF.State.Init_flag) / sizeof(vu8));
 }
 
 // 这里的读阈值跟Init中的读不同的是，Init中是Flag是直接读取Flash里面的值，而这里的Flag由上位机的指令决定，并将其存入Flash
 void Flash_Read_Errormute(void)
 {
-	Flash_Read((uint8_t *)&A03.Alarm.error_mute, Flash_Addr_Errormute, sizeof(A03.Alarm.error_mute) / sizeof(vu8));
+	Flash_Read((uint8_t *)&AF.Alarm.error_mute, Flash_Addr_Errormute, sizeof(AF.Alarm.error_mute) / sizeof(vu8));
 }
 
 void Flash_Write_Errormute(void)
 {
 	Flash_SE(Flash_Sec_Errormute);
-	Flash_Write((uint8_t *)&A03.Alarm.error_mute, Flash_Addr_Errormute, sizeof(A03.Alarm.error_mute) / sizeof(vu8));
+	Flash_Write((uint8_t *)&AF.Alarm.error_mute, Flash_Addr_Errormute, sizeof(AF.Alarm.error_mute) / sizeof(vu8));
 }
 
 // 读取SOC不需要InitFlag判断
 void Flash_Read_SOC(void)
 {
 	vu16 temp = 0;
-	Flash_Read((uint8_t *)&temp, Flash_Addr_SOC, sizeof(A03.State.SOC) / sizeof(vu8));
-	A03.State.SOC = temp;
+	Flash_Read((uint8_t *)&temp, Flash_Addr_SOC, sizeof(AF.State.SOC) / sizeof(vu8));
+	AF.State.SOC = temp;
 }
 
 void Flash_Write_SOC(void)
 {
 	vu16 temp = 0;
-	temp = A03.State.SOC;
+	temp = AF.State.SOC;
 	Flash_SE(Flash_Sec_SOC);
-	Flash_Write((uint8_t *)&temp, Flash_Addr_SOC, sizeof(A03.State.SOC) / sizeof(vu8));
+	Flash_Write((uint8_t *)&temp, Flash_Addr_SOC, sizeof(AF.State.SOC) / sizeof(vu8));
 }
 
 // void Flash_Read_Time(void){
@@ -267,121 +267,117 @@ void Flash_Write_SOC(void)
 void Flash_Write_Threshold(void)
 {
 	Flash_SE(Flash_Sec_Threshold);
-	Flash_Write((uint8_t *)&A03.Threshold, Flash_Addr_Threshold, sizeof(A03.Threshold));
+	Flash_Write((uint8_t *)&AF.Threshold, Flash_Addr_Threshold, sizeof(AF.Threshold));
 }
 
 /************************************************************************************/
 void Threshold_Update(void)
 {
 	// if(Flash_Read_Init_Flag()){	//如果阈值有修改过(flag==1), 则直接存入FLASH里面修改了的阈值
-	// 	Flash_Read((u8*)&A03.Threshold, Flash_Addr_Threshold, sizeof(A03.Threshold)/sizeof(vu8));
+	// 	Flash_Read((u8*)&AF.Threshold, Flash_Addr_Threshold, sizeof(AF.Threshold)/sizeof(vu8));
 	// }
 	if (Flash_Read_Init_Flag())
 	{ // 如果阈值有修改过(flag==1), 则直接存入FLASH里面修改了的阈值
-		Flash_Read((u8 *)&A03.Threshold, Flash_Addr_Threshold, sizeof(A03.Threshold) / sizeof(vu8));
+		Flash_Read((u8 *)&AF.Threshold, Flash_Addr_Threshold, sizeof(AF.Threshold) / sizeof(vu8));
 	}
 	else
 	{ // 否则恢复默认出厂设置
-		A03.Threshold.OTV_LV1 = 5200;
-		A03.Threshold.OTV_LV2 = 5000;
-		A03.Threshold.OTV_LV3 = 4700;
-		A03.Threshold.OTV_LV4 = 4500;
+		AF.Threshold.OTV_LV1 = 5200;
+		AF.Threshold.OTV_LV2 = 5000;
+		AF.Threshold.OTV_LV3 = 4700;
+		AF.Threshold.OTV_LV4 = 4500;
 
-		A03.Threshold.UTV_LV1 = 3000;
-		A03.Threshold.UTV_LV2 = 3500;
-		A03.Threshold.UTV_LV3 = 3700;
-		A03.Threshold.UTV_LV4 = 3800;
+		AF.Threshold.UTV_LV1 = 3000;
+		AF.Threshold.UTV_LV2 = 3500;
+		AF.Threshold.UTV_LV3 = 3700;
+		AF.Threshold.UTV_LV4 = 3800;
 
-		A03.Threshold.StaticDischarge_OC_LV1 = 2300; // 0.1A/bit
-		A03.Threshold.StaticDischarge_OC_LV2 = 2080;
-		A03.Threshold.StaticDischarge_OC_LV3 = 1800;
-		A03.Threshold.StaticDischarge_OC_LV4 = 1500;
+		AF.Threshold.StaticDischarge_OC_LV1 = 2300; // 0.1A/bit
+		AF.Threshold.StaticDischarge_OC_LV2 = 2080;
+		AF.Threshold.StaticDischarge_OC_LV3 = 1800;
+		AF.Threshold.StaticDischarge_OC_LV4 = 1500;
 
-		A03.Threshold.StaticCharge_OC_LV1 = 100; // 0.1A/bit, 10A
-		A03.Threshold.StaticCharge_OC_LV2 = 80;	 // 8A
-		A03.Threshold.StaticCharge_OC_LV3 = 63;
-		A03.Threshold.StaticCharge_OC_LV4 = 62;
+		AF.Threshold.StaticCharge_OC_LV1 = 100; // 0.1A/bit, 10A
+		AF.Threshold.StaticCharge_OC_LV2 = 80;	 // 8A
+		AF.Threshold.StaticCharge_OC_LV3 = 63;
+		AF.Threshold.StaticCharge_OC_LV4 = 62;
 
-		A03.Threshold.SOC_High_LV1 = 1000; // 千分比, 900为90%
-		A03.Threshold.SOC_High_LV2 = 900;
-		A03.Threshold.SOC_High_LV3 = 850;
-		A03.Threshold.SOC_High_LV4 = 800;
+		AF.Threshold.SOC_High_LV1 = 1000; // 千分比, 900为90%
+		AF.Threshold.SOC_High_LV2 = 900;
+		AF.Threshold.SOC_High_LV3 = 850;
+		AF.Threshold.SOC_High_LV4 = 800;
 
-		A03.Threshold.SOC_Low_LV1 = 50;
-		A03.Threshold.SOC_Low_LV2 = 100;
-		A03.Threshold.SOC_Low_LV3 = 150;
-		A03.Threshold.SOC_Low_LV4 = 200;
+		AF.Threshold.SOC_Low_LV1 = 50;
+		AF.Threshold.SOC_Low_LV2 = 100;
+		AF.Threshold.SOC_Low_LV3 = 150;
+		AF.Threshold.SOC_Low_LV4 = 200;
 
-		A03.Threshold.Cell_OV_LV1 = 5200;
-		A03.Threshold.Cell_OV_LV2 = 5000;
-		A03.Threshold.Cell_OV_LV3 = 4700;
-		A03.Threshold.Cell_OV_LV4 = 4500;
+		AF.Threshold.Cell_OV_LV1 = 5200;
+		AF.Threshold.Cell_OV_LV2 = 5000;
+		AF.Threshold.Cell_OV_LV3 = 4700;
+		AF.Threshold.Cell_OV_LV4 = 4500;
 
-		A03.Threshold.Cell_UV_LV1 = 3000;
-		A03.Threshold.Cell_UV_LV2 = 3100;
-		A03.Threshold.Cell_UV_LV3 = 3300;
-		A03.Threshold.Cell_UV_LV4 = 3400;
+		AF.Threshold.Cell_UV_LV1 = 3000;
+		AF.Threshold.Cell_UV_LV2 = 3100;
+		AF.Threshold.Cell_UV_LV3 = 3300;
+		AF.Threshold.Cell_UV_LV4 = 3400;
 
-		A03.Threshold.Cell_ODV_LV1 = 1000;
-		A03.Threshold.Cell_ODV_LV2 = 500;
-		A03.Threshold.Cell_ODV_LV3 = 300;
-		A03.Threshold.Cell_ODV_LV4 = 150;
+		AF.Threshold.Cell_ODV_LV1 = 1000;
+		AF.Threshold.Cell_ODV_LV2 = 500;
+		AF.Threshold.Cell_ODV_LV3 = 300;
+		AF.Threshold.Cell_ODV_LV4 = 150;
 
-		A03.Threshold.Cell_OT_LV1 = 60;
-		A03.Threshold.Cell_OT_LV2 = 50;
-		A03.Threshold.Cell_OT_LV3 = 45;
-		A03.Threshold.Cell_OT_LV4 = 40;
+		AF.Threshold.Cell_OT_LV1 = 60;
+		AF.Threshold.Cell_OT_LV2 = 50;
+		AF.Threshold.Cell_OT_LV3 = 45;
+		AF.Threshold.Cell_OT_LV4 = 40;
 
-		A03.Threshold.Cell_UT_LV1 = 0;
-		A03.Threshold.Cell_UT_LV2 = 0;
-		A03.Threshold.Cell_UT_LV3 = 0;
-		A03.Threshold.Cell_UT_LV4 = 0;
+		AF.Threshold.Cell_UT_LV1 = 0;
+		AF.Threshold.Cell_UT_LV2 = 0;
+		AF.Threshold.Cell_UT_LV3 = 0;
+		AF.Threshold.Cell_UT_LV4 = 0;
 
-		A03.Threshold.Cell_ODT_LV1 = 10;
-		A03.Threshold.Cell_ODT_LV2 = 8;
-		A03.Threshold.Cell_ODT_LV3 = 6;
-		A03.Threshold.Cell_ODT_LV4 = 5;
+		AF.Threshold.Cell_ODT_LV1 = 10;
+		AF.Threshold.Cell_ODT_LV2 = 8;
+		AF.Threshold.Cell_ODT_LV3 = 6;
+		AF.Threshold.Cell_ODT_LV4 = 5;
 
-		A03.Threshold.Cell_Temp_Openwires_LV1 = 100;
-		A03.Threshold.Cell_Temp_Openwires_LV2 = 80;
-		A03.Threshold.Cell_Temp_Openwires_LV3 = 50;
-		A03.Threshold.Cell_Temp_Openwires_LV4 = 10;
+		AF.Threshold.Cell_Temp_Openwires_LV1 = 100;
+		AF.Threshold.Cell_Temp_Openwires_LV2 = 80;
+		AF.Threshold.Cell_Temp_Openwires_LV3 = 50;
+		AF.Threshold.Cell_Temp_Openwires_LV4 = 10;
 
-		A03.Threshold.Daisy_Openwires_LV1 = 100;
-		A03.Threshold.Daisy_Openwires_LV2 = 80;
-		A03.Threshold.Daisy_Openwires_LV3 = 50;
-		A03.Threshold.Daisy_Openwires_LV4 = 10;
+		AF.Threshold.Daisy_Openwires_LV1 = 100;
+		AF.Threshold.Daisy_Openwires_LV2 = 80;
+		AF.Threshold.Daisy_Openwires_LV3 = 50;
+		AF.Threshold.Daisy_Openwires_LV4 = 10;
 
-		A03.Threshold.Cell_Vol_Openwires_LV1 = 100; // 离线10s
-		A03.Threshold.Cell_Vol_Openwires_LV2 = 80;
-		A03.Threshold.Cell_Vol_Openwires_LV3 = 50;
-		A03.Threshold.Cell_Vol_Openwires_LV4 = 10;
+		AF.Threshold.Cell_Vol_Openwires_LV1 = 100; // 离线10s
+		AF.Threshold.Cell_Vol_Openwires_LV2 = 80;
+		AF.Threshold.Cell_Vol_Openwires_LV3 = 50;
+		AF.Threshold.Cell_Vol_Openwires_LV4 = 10;
 
-		A03.Threshold.Cell_Temp_Openwires_LV1 = 100;
-		A03.Threshold.Cell_Temp_Openwires_LV2 = 80;
-		A03.Threshold.Cell_Temp_Openwires_LV3 = 50;
-		A03.Threshold.Cell_Temp_Openwires_LV4 = 10;
+		AF.Threshold.Cell_Temp_Openwires_LV1 = 100;
+		AF.Threshold.Cell_Temp_Openwires_LV2 = 80;
+		AF.Threshold.Cell_Temp_Openwires_LV3 = 50;
+		AF.Threshold.Cell_Temp_Openwires_LV4 = 10;
 
-		A03.Threshold.Hall_Openwires_LV1 = 6; // 离线10s
-		A03.Threshold.Hall_Openwires_LV2 = 5;
-		A03.Threshold.Hall_Openwires_LV3 = 4;
-		A03.Threshold.Hall_Openwires_LV4 = 3;
+		AF.Threshold.Hall_Openwires_LV1 = 6; // 离线10s
+		AF.Threshold.Hall_Openwires_LV2 = 5;
+		AF.Threshold.Hall_Openwires_LV3 = 4;
+		AF.Threshold.Hall_Openwires_LV4 = 3;
 
-		A03.Threshold.Vol_Error_LV1 = 10; // 10%
-		A03.Threshold.Vol_Error_LV2 = 8;
-		A03.Threshold.Vol_Error_LV3 = 6;
-		A03.Threshold.Vol_Error_LV4 = 3;
+		AF.Threshold.Vol_Error_LV1 = 10; // 10%
+		AF.Threshold.Vol_Error_LV2 = 8;
+		AF.Threshold.Vol_Error_LV3 = 6;
+		AF.Threshold.Vol_Error_LV4 = 3;
 
-		A03.Threshold.Precharge_Time = 6;			  // 6秒
-		A03.Threshold.Precharge_End_Vol_Percent = 95; // 预充电压达到上高压阈值
+		AF.Threshold.Precharge_Time = 6;			  // 6秒
+		AF.Threshold.Precharge_End_Vol_Percent = 95; // 预充电压达到上高压阈值
 
-		A03.Threshold.Balance_Start_DV = 50;
-		A03.Threshold.Balance_End_DV = 30;
+		AF.Threshold.Balance_Start_DV = 50;
+		AF.Threshold.Balance_End_DV = 30;
 
-		A03.Threshold.Fans_Start_OT = 32;
-		A03.Threshold.Fans_End_OT = 30;
 
-		A03.Threshold.Fans_Start_ODT = 8;
-		A03.Threshold.Fans_End_ODT = 3;
 	}
 }
