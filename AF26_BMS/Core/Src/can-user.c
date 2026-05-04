@@ -14,8 +14,6 @@
 extern CAN_HandleTypeDef hcan1;
 extern CAN_HandleTypeDef hcan2;
 extern BMS AF;
-extern vu8 Hall_Count;
-extern vu8 Balance_flag;
 vu8 charge_cur_count = 0; // 初值为0, 用于统计充电电流CAN数据发了多少次, 当单体电压充满后会清零
 
 void can1_interal_config()
@@ -81,130 +79,19 @@ void can2_exteral_config()
 
 
 
-// CAN1中断回调函数
+// CAN1中断回调函数 — 瘦身版：只入队列，不处理业务
 void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan)
 {
-    uint8_t aRxData[8];
-    CAN_RxHeaderTypeDef hCAN1_RxHeader;                 // 接收句柄，用于记录接收到的数据信息内的各个帧的数据，包括ID用于判断指令
-    static vu8 *temp_threshold = (vu8 *)&AF.Threshold; // 阈值的中间变量，赋予E03中的阈值数据的地址
-    static vu16 threshold_id = 0x140;
-    vu8 temp_charge[8] = {0};
+    CAN_RxHeaderTypeDef rxHeader;
+    Can1Msg_t msg;
+    BaseType_t xHigherPriorityTaskWoken = pdFALSE;
 
-    if (HAL_CAN_GetRxMessage(hcan, CAN_RX_FIFO0, &hCAN1_RxHeader, aRxData) == HAL_OK)
-    { // 一次接收到的最多只有8个字节
-        if (hcan == &hcan1)
-        {
-            /*阈值恢复默认值指令*/
-            if (hCAN1_RxHeader.StdId == 0x101)
-            {
-                AF.State.Init_flag = 0;
-                Flash_Write_Init_Flag();                                                                     // 往Flash里面存Init_Flag值
-                Threshold_Update();                                                                          // 更新BMS的阈值
-                Can_Send_Package((u8 *)&AF.Threshold, CAN_ID_THRESHOLD, CAN_PL_THRESHOLD, ENABLE, DISABLE); // 向上位机传回阈值
-                // AF.State.Charge_flag   = 1;
-
-            } // 0x140 - 0x14D   14组
-            /*BDU更改错误位屏蔽*/
-            if (hCAN1_RxHeader.StdId == 0x132)
-            {
-                AF.Alarm.error_mute = aRxData[0] + (aRxData[1] << 8) + (aRxData[2] << 16) + (aRxData[3] << 24);
-                Flash_Write_Errormute(); // 更改开机时的默认屏蔽位
-            }
-            /*BDU修改阈值*/
-            if (hCAN1_RxHeader.StdId == threshold_id)
-            {
-                for (u8 i = 0; i < 8; i++)
-                { // 8个字节的分组读取
-                    *temp_threshold = aRxData[i];
-                    temp_threshold++; // 地址自增来实现对结构体内不同成员(一个字节一个字节的偏移，偏移字节数决定于指针强制类型转化的类型)进行选择
-                }
-                threshold_id++;
-                if (threshold_id > 0X14D)
-                {                         // 修改到threshold数组的最后一个值, 则进行指针的复位, 需要结合BMS的CAN协议来看
-                    threshold_id = 0x140; // 复位
-                    temp_threshold = (vu8 *)&AF.Threshold;
-                    AF.State.Init_flag = 1;       // 修改了阈值则伴随修改标志位为1
-                    Flash_SE(Flash_Sec_Init_Flag); // 向Flash存进最新的flag
-                    Flash_Write((u8 *)&AF.State.Init_flag, Flash_Addr_Init_Flag, sizeof(AF.State.Init_flag) / sizeof(vu8));
-                    Flash_Write_Threshold(); // 向Flash存进最新的Threshold
-                }
-            }
-            if (hCAN1_RxHeader.StdId == 0x14E)
-            { /*收到该指令发送阈值数据*/ // 对应上位机得到更新阈值指令
-                Can_Send_Package((u8 *)&AF.Threshold, CAN_ID_THRESHOLD, CAN_PL_THRESHOLD, ENABLE, DISABLE);
-            }
-            /*进入工装模式*/
-            if (hCAN1_RxHeader.StdId == 0x150)
-            {
-                AF.Tooling.AIRP_Ctrl = aRxData[0]; // 更改工装模式配置
-                AF.Tooling.AIRN_Ctrl = aRxData[1];
-                AF.Tooling.PrechargeAIR_Ctrl = aRxData[2];
-                AF.Tooling.Error_Ctrl = aRxData[3];
-                AF.Tooling.Manual_Enable = aRxData[5];
-                AF.Tooling.Active_onHV = aRxData[6];
-                AF.State.BMS_State = BMS_Manual_MODE; // 进入工装模式
-            }
-            // 充电相关   0x151 - 0x153 恢复默认，写入，更新充电阈值
-            if (hCAN1_RxHeader.StdId == 0x151)
-            { // 恢复默认
-                AF.charge.ChargeVol_tx = 6000;
-                AF.charge.ChargeCur_tx = 30;
-                temp_charge[0] = (AF.charge.ChargeVol_tx & 0xFF); // 低8位
-                temp_charge[1] = (AF.charge.ChargeVol_tx >> 8);   // 高8位
-                temp_charge[2] = (AF.charge.ChargeCur_tx & 0xFF);
-                temp_charge[3] = (AF.charge.ChargeCur_tx >> 8);
-                Can_Send_Package((u8 *)&temp_charge, CAN_ID_CHARGE_PARA, CAN_PL_CHARGE_PARA, ENABLE, DISABLE);
-            }
-            if (hCAN1_RxHeader.StdId == 0x152)
-            {                                                             // 写入
-                AF.charge.ChargeVol_tx = aRxData[0] + (aRxData[1] << 8); // 电压
-                AF.charge.ChargeCur_tx = aRxData[2] + (aRxData[3] << 8); // 电流
-            }
-            if (hCAN1_RxHeader.StdId == 0x153)
-            {                                                      // 更新
-                temp_charge[0] = (AF.charge.ChargeVol_tx & 0xFF); // 低8位
-                temp_charge[1] = (AF.charge.ChargeVol_tx >> 8);   // 高8位
-                temp_charge[2] = (AF.charge.ChargeCur_tx & 0xFF);
-                temp_charge[3] = (AF.charge.ChargeCur_tx >> 8);
-                Can_Send_Package((u8 *)&temp_charge, CAN_ID_CHARGE_PARA, CAN_PL_CHARGE_PARA, ENABLE, DISABLE);
-            }
-            if (hCAN1_RxHeader.StdId == 0x154)
-            { // 清除故障位
-                for (u8 i = 4; i < 22; i++)
-                {
-                    *((vu8 *)&AF.Alarm + i) = 0;
-                }
-            }
-            if (hCAN1_RxHeader.StdId == 0x155)
-            {
-                Balance_flag = 1;
-            }
-            if (hCAN1_RxHeader.StdId == 0x156)
-            {
-                Balance_flag = 0;
-            }
-            /*霍尔can*/
-            if (hCAN1_RxHeader.StdId == 0x03c2)
-            {
-                if ((aRxData[0] << 24) + (aRxData[1] << 16) + (aRxData[2] << 8) + aRxData[3] == 0xffff)
-                {
-                    AF.Alarm.Hall_Error = 1;
-                }
-                else
-                {
-                    AF.State.TotalCurrent = (aRxData[0] << 24) + (aRxData[1] << 16) + (aRxData[2] << 8) + aRxData[3] - 0x80000000;
-                    Hall_Count = 0; // 接收到霍尔电流信息, 清除计数，该计数用于霍尔电流计断线判断
-                    if (AF.State.BMS_State == BMS_RUN || AF.State.BMS_State == BMS_CHARGE)
-                    {
-                        CalcSOC(); // 计算SOC
-                    }
-                }
-            }
+    if (hcan == &hcan1) {
+        if (HAL_CAN_GetRxMessage(hcan, CAN_RX_FIFO0, &rxHeader, msg.Data) == HAL_OK) {
+            msg.StdId = rxHeader.StdId;
+            xQueueSendFromISR(Can1RxQueueHandle, &msg, &xHigherPriorityTaskWoken);
+            portYIELD_FROM_ISR(xHigherPriorityTaskWoken);
         }
-    }
-    else
-    {
-        Error_Handler();
     }
 }
 
@@ -245,50 +132,19 @@ void CalcSOC(void)
     }
 }
 
-// CAN2中断回调函数
+// CAN2中断回调函数 — 瘦身版：只入队列，不处理业务
 void HAL_CAN_RxFifo1MsgPendingCallback(CAN_HandleTypeDef *hcan)
 {
-    uint8_t aRxData[8];
-    static u8 ChargeCan_count = 0;
-    CAN_RxHeaderTypeDef hCAN2_RxHeader;
-    if (HAL_CAN_GetRxMessage(hcan, CAN_RX_FIFO1, &hCAN2_RxHeader, aRxData) == HAL_OK)
-    {
-        if (hcan == &hcan2)
-        {
-            if (hCAN2_RxHeader.ExtId == 0x18FF50E5)
-            { // 收到充电机发送目前自己的电压和电流
-                // KeepChargerCommunicate();
-                AF.charge.ChargeVol_rx = (aRxData[0] << 8) + aRxData[1];
-                AF.charge.ChargeCur_rx = (aRxData[2] << 8) + aRxData[3];
-                AF.charge.ChargeStatus_rx = aRxData[4]; // 充电机当前状态
-                AF.State.Charge_flag = 1;               // flag等于1代表收到充电机信号, 可以进行预充
-                if (ChargeCan_count <= 20)
-                {                      // 接收充电机CAN计数，开始时充电机并未进入充电，防止在此时直接进报错
-                    ChargeCan_count++; // 超过20次后计数停留在21，保证后续故障检测报错
-                }
-                if (AF.charge.ChargeStatus_rx == 0x10)
-                { // 表示充电机没有错误, 详情看铁城充电协议
-                  // 充电程序的下一步要看statemachine();
-                }
-                else if (AF.charge.ChargeStatus_rx == 0x00)
-                {
-                    // 此时正常充电, 空走一下
-                }
-                else if (ChargeCan_count >= 20)
-                {                                      // 表示充电机有错误, 详情看铁城充电协议
-                    AF.Alarm.Chargemachine_Error = 1; // 充电机故障标志位置1
-                    if ((AF.Alarm.error_mute & Chargemachine_Error_mute) == 0)
-                    {
-                        Error(); // BMS进入故障, 关闭输出
-                    }
-                }
-                ChargeMachine_Count = 0; // 计数值清零, 代表已经收到了充电机数据
-            }
+    CAN_RxHeaderTypeDef rxHeader;
+    Can2Msg_t msg;
+    BaseType_t xHigherPriorityTaskWoken = pdFALSE;
+
+    if (hcan == &hcan2) {
+        if (HAL_CAN_GetRxMessage(hcan, CAN_RX_FIFO1, &rxHeader, msg.Data) == HAL_OK) {
+            msg.ExtId = rxHeader.ExtId;
+            xQueueSendFromISR(Can2RxQueueHandle, &msg, &xHigherPriorityTaskWoken);
+            portYIELD_FROM_ISR(xHigherPriorityTaskWoken);
         }
-    }
-    else
-    {
-        Error_Handler();
     }
 }
 

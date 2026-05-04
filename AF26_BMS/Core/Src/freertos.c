@@ -259,7 +259,7 @@ void MX_FREERTOS_Init(void) {
   StateMachineHandle = osThreadNew(vStateMachineTask, NULL, &StateMachine_attributes);
 
   /* USER CODE BEGIN RTOS_THREADS */
-  /* add threads, ... */
+  osThreadSuspend(PrechargeHandle);           /* 预充任务初始挂起，点火后由 BMS_Standby 唤醒 */
   /* USER CODE END RTOS_THREADS */
 
   /* USER CODE BEGIN RTOS_EVENTS */

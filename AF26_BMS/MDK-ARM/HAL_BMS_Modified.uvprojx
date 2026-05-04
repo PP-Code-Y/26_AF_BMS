@@ -647,6 +647,11 @@
                 </FileArmAds>
               </FileOption>
             </File>
+            <File>
+              <FileName>rtos-tasks.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\Core\Src\rtos-tasks.c</FilePath>
+            </File>
           </Files>
         </Group>
         <Group>
