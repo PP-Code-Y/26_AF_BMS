@@ -1064,48 +1064,39 @@ void Openwire_check(BMS *bms, uint8_t total_ic, u8 *nCell, MODULE *module)
     }
 }
 
-/*
-该函数需要放在第一位,用于初始化和定义各类重要变量
-*/
+/**
+ * @brief  菊花链系统初始化（上电调用一次）
+ * @note   初始化顺序不可改变：
+ *         1. PEC15 校验表 → 2. Module 默认值 → 3. LTC6813 配置 → 4. 电芯数赋值
+ */
 void Daisy_Init(void)
 {
-    init_PEC15_Table();              /*必用, PEC计算相关参数初始化*/
-    Module_Init(Module, Total_ic);   /*MODULE数组的初始化*/
-    LTC681x_init_cfg(Total_ic, IC);  /*辅助函数, 将ic的CFGA相关的全部初始化*/
-    LTC6813_init_cfgb(Total_ic, IC); /*辅助函数, 将ic的CFGB相关的全部初始化*/
-    wakeup_sleep(Total_ic);
-    LTC6813_wrcfg(Total_ic, IC);  /*发送命令,修改DCC位*/
-    LTC6813_wrcfgb(Total_ic, IC); /*发送命令,修改DCC位*/
+    /* 步骤1: PEC15 校验查找表 */
+    init_PEC15_Table();        
+      
+    /* 步骤2: 初始化模组 Module[Total_ic] 填充默认值（V=4000mV, T=26°C） */    
+    Module_Init(Module, Total_ic);   
 
-    /*赋值单体电芯数组*/
+    /* 步骤3: 配置并下发 LTC6813 寄存器组 */
+    LTC681x_init_cfg(Total_ic, IC);     /* 填充 CFGA 默认值（refon=1, GPIO=1, DCC=0） */
+    LTC6813_init_cfgb(Total_ic, IC);    /* 填充 CFGB 默认值（DCC扩展位=0, DTMEN=0） */
+    wakeup_sleep(Total_ic);             /* 唤醒菊花链 */
+    LTC6813_wrcfg(Total_ic, IC);        /* 写 CFGA（含均衡 DCC0-12） */
+    LTC6813_wrcfgb(Total_ic, IC);       /* 写 CFGB（含均衡 DCC13-18） */
+
+    /* 步骤4: 赋值每个模组的电芯串数（n_Cell[nic] = MODULEx） */
     for (u8 nic = 0; nic < Total_ic; nic++)
     {
         switch (nic)
         {
-        case 0:
-            n_Cell[nic] = MODULE1;
-            break;
-        case 1:
-            n_Cell[nic] = MODULE2;
-            break;
-        case 2:
-            n_Cell[nic] = MODULE3;
-            break;
-        case 3:
-            n_Cell[nic] = MODULE4;
-            break;
-        case 4:
-            n_Cell[nic] = MODULE5;
-            break;
-        case 5:
-            n_Cell[nic] = MODULE6;
-            break;
-        case 6:
-            n_Cell[nic] = MODULE7;
-            break;
-        case 7:
-            n_Cell[nic] = MODULE8;
-            break;
+        case 0:  n_Cell[nic] = MODULE1; break;
+        case 1:  n_Cell[nic] = MODULE2; break;
+        case 2:  n_Cell[nic] = MODULE3; break;
+        case 3:  n_Cell[nic] = MODULE4; break;
+        case 4:  n_Cell[nic] = MODULE5; break;
+        case 5:  n_Cell[nic] = MODULE6; break;
+        case 6:  n_Cell[nic] = MODULE7; break;
+        case 7:  n_Cell[nic] = MODULE8; break;
         }
     }
 }
